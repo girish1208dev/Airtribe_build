@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turf Host — Organizer Panel</title>
+<meta name="description" content="Turf Host is the organizer panel for turf owners, local sponsors and clubs: open registrations, draw fixtures, track scores, venues and sponsorship.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="Turf Host — Organizer Panel">
+<meta property="og:description" content="Run the tournament, not the spreadsheet. Built for turf owners, local sponsors and clubs.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--ink:#f2f2ee;--mute:#8b8b86;--line:#262626;--iris:#1f2a33;--iris2:#151b21;--red:#ff3b1f;--card:#111}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.mono,label,th,.tag,nav a,.btn,.kicker{font-family:'IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+a{color:inherit}
+/* top nav */
+.top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.82);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:26px;padding:14px 28px;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.35em;font-size:13px;cursor:pointer;text-decoration:none}
+.logo b{color:var(--red)}
+nav{display:flex;gap:22px;flex:1;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--mute);cursor:pointer;padding:3px 0;border-bottom:1px solid transparent}
+nav a:hover,nav a.on{color:var(--ink);border-color:var(--ink)}
+body.onhome header.top{position:fixed;left:0;right:0;transform:translateY(-100%);transition:transform .45s ease,opacity .8s}
+body.onhome.scrolled header.top{transform:none}
+/* buttons */
+.btn{display:inline-block;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;cursor:pointer;transition:.15s;text-decoration:none}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.solid:hover{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.sm{padding:5px 9px;font-size:10px}
+.btn.danger:hover{background:var(--red);border-color:var(--red)}
+main{max-width:1180px;margin:0 auto;padding:0 28px 80px}
+.kicker{color:var(--mute);margin-bottom:16px;display:block}
+section.blk{padding:70px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-.01em;margin-bottom:6px;text-transform:uppercase}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.cell{background:var(--card);padding:28px}
+.cell h3{font-size:18px;margin:10px 0 8px}
+/* tables & tags */
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th{text-align:left;color:var(--mute);font-weight:500;padding:12px 14px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--iris2)}
+.tablewrap{overflow-x:auto}
+.tag{display:inline-block;padding:3px 8px;border:1px solid var(--ink)}
+.tag.open{background:var(--iris);border-color:var(--iris)}
+.tag.live{background:var(--red);color:#fff;border-color:var(--red)}
+.tag.done{color:var(--mute);border-color:var(--mute)}
+.tag.draft{border-style:dashed}
+.tag.ok{background:var(--iris)}.tag.no{color:var(--red);border-color:var(--red)}
+/* forms */
+.auth{max-width:460px;margin:70px auto;background:var(--card);border:1px solid var(--line);padding:36px}
+.auth h2{font-size:30px}
+.field{margin:16px 0}
+label{display:block;color:var(--mute);margin-bottom:6px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);padding:11px 12px;font:inherit;color:var(--ink);border-radius:0;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.err{color:var(--red);font-family:'IBM Plex Mono';font-size:12px;margin-top:10px;min-height:16px}
+.note{color:var(--mute);font-size:12px;font-family:'IBM Plex Mono';margin-top:14px}
+/* app */
+.apphead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding:46px 0 26px}
+.apphead h1{font-size:clamp(28px,5vw,46px);font-weight:800;letter-spacing:-.01em;line-height:1.05;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:34px}
+.stat{background:var(--card);padding:20px}
+.stat b{display:block;font-size:34px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:36px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sub h3{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.empty{border:1px dashed var(--mute);padding:40px;text-align:center;color:var(--mute);background:var(--card)}
+.empty .btn{margin-top:14px}
+.match{display:grid;grid-template-columns:70px 1fr 56px 22px 56px 1fr;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.match input{text-align:center;padding:7px}
+.mwrap{border:1px solid var(--line)}
+.mwrap .match:last-child{border-bottom:0}
+.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.share{font-family:'IBM Plex Mono';font-size:12px;background:var(--iris2);border:1px solid var(--iris);padding:10px 12px;margin-top:10px;word-break:break-all}
+@media(max-width:860px){.detailgrid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.top{gap:14px}}
+/* modal & toast */
+.ov{position:fixed;inset:0;background:rgba(11,11,11,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal{background:var(--card);border:1px solid var(--ink);width:100%;max-width:520px;padding:30px}
+.modal h3{font-size:22px;margin-bottom:4px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;font-family:'IBM Plex Mono';font-size:12px;z-index:99;letter-spacing:.06em}
+/* landing sections */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ink);padding-top:14px;margin-bottom:36px}
+.big{font-size:clamp(30px,5.4vw,78px);font-weight:800;line-height:1;letter-spacing:-.03em;text-transform:uppercase;max-width:1000px}
+.big em{font-style:normal;color:var(--mute)}
+.recog div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:14px 0}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:34px 22px}
+.pc{cursor:pointer}
+.pc .viz{aspect-ratio:4/3;position:relative;overflow:hidden;border:1px solid var(--line);transition:.5s}
+.pc:hover .viz{transform:scale(.985);border-color:var(--ink)}
+.pc .viz i{position:absolute;inset:0;transition:transform .8s}
+.pc:hover .viz i{transform:scale(1.07)}
+.pc .viz b{position:absolute;left:14px;bottom:10px;font-size:clamp(28px,4vw,54px);letter-spacing:-.04em;text-transform:uppercase}
+.pc .meta{display:flex;justify-content:space-between;margin-top:12px;gap:10px}
+.svc{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:22px 0;transition:.3s;cursor:default}
+.svc b{font-size:clamp(28px,5vw,70px);letter-spacing:-.03em;text-transform:uppercase;transition:.3s}
+.svc:hover{padding-left:20px}.svc:hover b{color:var(--red)}
+.band{height:260px;margin:50px 0 0;filter:grayscale(1) blur(2px);background:repeating-linear-gradient(90deg,#1b1b1b 0 80px,#2a2a2a 80px 160px);position:relative;overflow:hidden}
+.band::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;border:2px solid #777;border-radius:50%;transform:translate(-50%,-50%)}
+.tm{background:var(--card);border:1px solid var(--line);padding:22px}
+.tm svg{width:100%;aspect-ratio:1;background:#1a1a1a;margin-bottom:16px}
+.cta{font-size:clamp(34px,7vw,110px);font-weight:800;letter-spacing:-.04em;text-transform:uppercase;line-height:.92;text-decoration:none;display:block;margin:24px 0 36px;transition:.3s}
+.cta:hover{color:var(--red)}
+/* live match reel */
+.reel{position:relative;aspect-ratio:16/8;background:linear-gradient(180deg,#060807,#0f2416);border:1px solid var(--line);overflow:hidden;margin:40px 0;perspective:1400px}
+.reel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transform:rotateX(13deg) scale(.98);transform-origin:50% 55%}
+.reel .hud{position:absolute;z-index:2;left:18px;top:16px;display:flex;font:600 13px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#fff}
+.reel .hud span{background:rgba(8,12,10,.82);padding:9px 12px;border:1px solid rgba(255,255,255,.12)}
+.reel .hud span+span{border-left:0;color:#ffd84a}
+.reel .hud2{position:absolute;z-index:2;left:18px;bottom:16px;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#fff;text-transform:uppercase;background:rgba(8,12,10,.7);padding:8px 11px}
+.reel .hud2 b{color:#ff3b1f;font-weight:500}
+.reel .goal{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);font:800 clamp(48px,10vw,140px)/1 Inter,sans-serif;letter-spacing:-.04em;color:#fff;opacity:0;pointer-events:none;text-shadow:0 6px 40px rgba(0,0,0,.5)}
+.reel .goal.on{animation:goalpop 2s ease forwards}
+@keyframes goalpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}}
+.reel .play{position:absolute;z-index:2;right:18px;bottom:16px;transition:background .25s ease,color .25s ease,border-color .25s ease}
+.reel .play:hover{background:rgba(8,12,10,.78);color:#f2f2ee;border-color:rgba(242,242,238,.85);backdrop-filter:blur(6px)}
+@media(max-width:640px){.reel .hud2{display:none}.reel .hud{font-size:11px}}
+/* cursor */
+.cur{position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid transparent;box-shadow:0 0 0 1px rgba(0,0,0,.3);pointer-events:none;z-index:300;transition:width .25s ease,height .25s ease,background .25s ease,border-color .25s ease;transform:translate(-50%,-50%)}
+.cur.big{width:42px;height:42px;background:transparent;border-color:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+@media(hover:none){.cur{display:none}}
+/* loader: black screen, white counter, fade out */
+#loader{position:fixed;inset:0;background:#000;color:#fff;display:flex;justify-content:center;align-items:center;padding-bottom:2.3rem;font:600 1.2rem/1.7rem Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;z-index:2000;pointer-events:none;transition:opacity .8s cubic-bezier(.45,0,.55,1),visibility 0s .8s}
+#loader.out{opacity:0;visibility:hidden}
+body.ld main,body.ld header.top,body.ld footer,body.ld .rail{opacity:0}
+main,header.top,footer,.rail{transition:opacity .8s ease}
+/* full-bleed grain hero */
+.x-hero{position:relative;width:100vw;margin-left:calc(50% - 50vw);height:100vh;min-height:560px;overflow:hidden;background:#0a1f22;color:#fff}
+.x-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.x-gl{z-index:1}
+.x-grain{position:absolute;inset:-60px;pointer-events:none;z-index:4;opacity:.62;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .5s steps(5) infinite}
+.x-grain.b{mix-blend-mode:soft-light;opacity:.5;animation-duration:.7s;background-size:160px}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-22px,14px)}40%{transform:translate(18px,-26px)}60%{transform:translate(-30px,-8px)}80%{transform:translate(12px,28px)}100%{transform:translate(0,0)}}
+.x-top{position:absolute;z-index:5;left:0;right:0;top:0;display:grid;grid-template-columns:18% 32% 1fr auto;padding:30px 30px 0;font:600 15px/1.3 Inter,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.x-top a{text-decoration:none;cursor:pointer}
+.x-top .acts{display:flex;gap:18px}
+.x-top .acts a:hover{opacity:.6}
+.x-mark{width:66px;height:66px}
+.x-word{position:absolute;z-index:3;left:0;right:0;top:50%;transform:translateY(-52%);text-align:center;white-space:nowrap;font:800 20vw/0.8 Inter,sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:#fff;user-select:none}
+.x-bot{position:absolute;z-index:5;left:30px;right:30px;bottom:24px;display:flex;justify-content:space-between;font:600 15px Inter,sans-serif;text-transform:uppercase}
+.x-bot .sc{animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+@media(max-width:760px){.x-top{grid-template-columns:auto 1fr;gap:14px;font-size:12px;padding:20px}.x-top .desc{display:none}.x-top .acts{grid-column:1/-1;justify-content:flex-start}.x-mark{width:44px;height:44px}}
+/* side rail */
+.rail{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:2px;padding-left:8px}
+.rail a{font-family:'IBM Plex Mono';font-size:10px;width:30px;height:24px;display:flex;align-items:center;justify-content:center;color:var(--mute);text-decoration:none;cursor:pointer;border:1px solid transparent}
+.rail a:hover,.rail a.on{color:var(--ink);border-color:var(--ink)}
+@media(max-width:1300px){.rail{display:none}}
+footer{border-top:1px solid var(--line);padding:30px 28px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+/* ---------- assistant ---------- */
+#ai{display:none}
+body.authed #ai{display:block}
+.ai-fab{position:fixed;right:24px;bottom:24px;z-index:120;display:flex;align-items:center;gap:10px;background:rgba(17,17,17,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);color:var(--ink);padding:12px 16px 12px 14px;cursor:pointer;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;transition:border-color .25s,background .25s}
+.ai-fab:hover{border-color:#8fa7a2;background:rgba(21,27,33,.92)}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:#8fd1b8;box-shadow:0 0 0 0 rgba(143,209,184,.5);animation:aipulse 2.4s infinite}
+@keyframes aipulse{0%{box-shadow:0 0 0 0 rgba(143,209,184,.45)}70%{box-shadow:0 0 0 9px rgba(143,209,184,0)}100%{box-shadow:0 0 0 0 rgba(143,209,184,0)}}
+#ai.open .ai-fab{opacity:0;pointer-events:none}
+.ai-panel{position:fixed;right:24px;bottom:24px;z-index:121;width:min(400px,calc(100vw - 32px));height:min(600px,calc(100vh - 48px));display:flex;flex-direction:column;background:rgba(13,15,16,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+#ai.open .ai-panel{opacity:1;transform:none;pointer-events:auto}
+.ai-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ai-head b{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;flex:1}
+.ai-head button{background:none;border:1px solid transparent;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:6px 8px;cursor:pointer;transition:color .2s,border-color .2s}
+.ai-head button:hover{color:var(--ink);border-color:var(--line)}
+.ai-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
+.ai-msg{max-width:88%;font-size:14px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+.ai-msg.bot{align-self:flex-start;color:#dcdcd6}
+.ai-msg.me{align-self:flex-end;background:var(--iris2);border:1px solid var(--iris);padding:9px 12px}
+.ai-msg.err{color:#e8a598;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.ai-act{align-self:flex-start;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border-left:1px solid #3a4a47;padding:2px 0 2px 10px}
+.ai-act.bad{border-color:#7a4a40;color:#b98a80}
+.ai-typing{align-self:flex-start;display:flex;gap:5px;padding:6px 0}
+.ai-typing i{width:5px;height:5px;border-radius:50%;background:var(--mute);animation:aiblink 1.2s infinite}
+.ai-typing i:nth-child(2){animation-delay:.2s}.ai-typing i:nth-child(3){animation-delay:.4s}
+@keyframes aiblink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.ai-sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ai-sugs button{background:none;border:1px solid var(--line);color:#bdbdb6;font-size:12.5px;padding:7px 10px;cursor:pointer;text-align:left;transition:border-color .2s,color .2s;font-family:inherit}
+.ai-sugs button:hover{border-color:#8fa7a2;color:var(--ink)}
+.ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.ai-form textarea{flex:1;resize:none;background:#0a0a0a;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:10px 12px;height:44px;max-height:120px;outline:none;transition:border-color .2s}
+.ai-form textarea:focus{border-color:#5d6f6b}
+.ai-form button{background:transparent;border:1px solid var(--ink);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 14px;cursor:pointer;transition:background .2s,color .2s}
+.ai-form button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.ai-form button:disabled{opacity:.35;cursor:default}
+@media(max-width:560px){.ai-panel{right:8px;bottom:8px;width:calc(100vw - 16px);height:calc(100vh - 16px)}.ai-fab{right:14px;bottom:14px}}
+</style>
+</head>
+<body>
+<div id="loader"><span id="lnum">0</span></div>
+<div class="rail" id="rail"></div>
+<header class="top">
+  <a class="logo" onclick="go('home')">TURF<b>/</b>HOST</a>
+  <nav id="nav"></nav>
+  <div id="navr"></div>
+</header>
+<main id="app"></main>
+<footer><span class="mono">TURF HOST / ORGANIZER PANEL — v0.1</span><span class="mono">Run the match. Not the spreadsheet.</span></footer>
+
+<script>
+// ---------- storage (localStorage with in-memory fallback) ----------
+let mem=null;
+function load(){try{const r=localStorage.getItem('turfhost');if(r)return JSON.parse(r)}catch(e){}return mem||{users:[],session:null,data:{}}}
+let DB=load();
+function save(){mem=DB;try{localStorage.setItem('turfhost',JSON.stringify(DB))}catch(e){}}
+const uid=()=>Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const me=()=>DB.users.find(u=>u.email===DB.session);
+const mine=()=>{const u=me();if(!u)return null;return DB.data[u.email]||(DB.data[u.email]={tournaments:[],venues:[],sponsors:[]})};
+const $=s=>document.querySelector(s);
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function go(h){location.hash=h;route()}
+
+// ---------- router ----------
+const ROLES={turf:'Turf owner',sponsor:'Local sponsor',club:'Club / academy',org:'Event organizer'};
+function route(){
+  const h=(location.hash||'#home').slice(1);
+  const u=me();
+  const prot=['overview','tournaments','venues','sponsors'].includes(h)||h.startsWith('t-');
+  if(prot&&!u){return go('login')}
+  if((h==='login'||h==='signup')&&u){return go('overview')}
+  renderChrome(h);
+  window.scrollTo(0,0);
+  if(h==='signup')return authView('signup');
+  if(h==='login')return authView('login');
+  if(h==='overview')return overview();
+  if(h==='tournaments')return tournaments();
+  if(h==='venues')return venues();
+  if(h==='sponsors')return sponsors();
+  if(h.startsWith('t-'))return detail(h.slice(2));
+  home();
+}
+window.addEventListener('hashchange',route);
+function renderChrome(h){
+  const u=me();
+  document.body.classList.toggle('authed',!!u);if(u)aiMount();
+  document.body.classList.toggle('onhome',h==='home'||!h);document.body.classList.toggle('scrolled',scrollY>innerHeight*.85);
+  const rl=u?[['I','overview','Overview'],['T','tournaments','Tournaments'],['V','venues','Venues'],['S','sponsors','Sponsors']]:[['00','home','Top'],['01','#about','About'],['02','#projects','Projects'],['04','#services','Services'],['05','#team','Team'],['06','#contact','Contact']];
+  $('#rail').innerHTML=rl.map(([c,k,t])=>`<a title="${t}" class="${h===k?'on':''}" onclick="nav2('${k}')">${c}</a>`).join('');
+  const links=u?[['overview','Overview'],['tournaments','Tournaments'],['venues','Venues'],['sponsors','Sponsors']]:[['home','Index']];
+  $('#nav').innerHTML=links.map(([k,l])=>`<a class="${h===k||(k==='tournaments'&&h.startsWith('t-'))?'on':''}" onclick="go('${k}')">${l}</a>`).join('')+(u?'':[['intro','Intro'],['about','About'],['projects','Projects'],['services','Services'],['team','Team'],['contact','Contact']].map(([k,l])=>`<a onclick="nav2('#${k}')">${l}</a>`).join(''));
+  $('#navr').innerHTML=u?`<span class="mono" style="margin-right:12px;color:var(--mute)">${esc(u.org)}</span><button class="btn sm" onclick="logout()">Sign out</button>`:`<button class="btn sm" onclick="go('login')">Log in</button> <button class="btn sm solid" onclick="go('signup')">Host signup</button>`;
+}
+function logout(){DB.session=null;save();AI.msgs=[];AI.turns=[];if(AI.el){AI.el.classList.remove('open');aiWelcome()}go('home')}
+function nav2(k){
+  if(k[0]!=='#')return go(k);
+  const id=k.slice(1);
+  const el=document.getElementById(id);
+  if(el)return el.scrollIntoView({behavior:'smooth'});
+  go('home');setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth'}),60);
+}
+
+// ---------- landing ----------
+function home(){
+  const sh=(n,t)=>`<div class="sechead mono"><span>${t}</span><span>/${n}</span></div>`;
+  const proj=[['Sunday Sixes Cup','Football · League','Turf owner','linear-gradient(135deg,#0d3b1f,#1e7a3d 60%,#0d3b1f)'],['Night Owls Box Cricket','Box cricket · Knockout','Club','linear-gradient(135deg,#141428,#3b3bd6 70%,#141428)'],['Monsoon Knockout','Football · Knockout','Organizer','linear-gradient(135deg,#2a1208,#d6561f 70%,#2a1208)'],['Alumni Cup','Futsal · League','Club','linear-gradient(135deg,#222,#bdbdb4 70%,#222)'],['FitNation Open','Badminton · Knockout','Sponsor','linear-gradient(135deg,#2a0b1c,#d62a7a 70%,#2a0b1c)'],['Corner Shop Trophy','Pickleball · League','Sponsor','linear-gradient(135deg,#0b2a2a,#1fd6c0 70%,#0b2a2a)']];
+  const svcs=['Registration','Fixtures','Scoring','Venues','Sponsors'];
+  const team=[['Turf owner','Lists grounds, fills empty slots, collects entry fees.'],['Local sponsor','Backs a tournament and tracks every rupee committed.'],['Club organizer','Approves teams, draws fixtures, posts the table.']];
+  $('#app').innerHTML=`
+  <section class="x-hero" id="intro">
+    <canvas id="blob"></canvas>
+    <div class="x-word" id="xword"><span>TURF HOST</span></div>
+    <div class="x-grain"></div><div class="x-grain b"></div>
+    <div class="x-top">
+      <a onclick="nav2('#intro')" aria-label="Turf Host"><svg class="x-mark" viewBox="0 0 100 100" fill="#fff"><path d="M8 14c14 4 26 3 42-4 16 7 28 8 42 4-6 6-16 10-28 11l-6 8c8 4 12 12 12 22 0 9-4 16-9 20l3 17h-6l-4-14h-8l-4 14h-6l3-17c-5-4-9-11-9-20 0-10 4-18 12-22l-6-8C24 24 14 20 8 14z"/><circle cx="50" cy="55" r="9" fill="#0a1f22"/></svg></a>
+      <div>Turf Host<br>Organizer panel</div>
+      <div class="desc">Tournament and venue<br>management for hosts<br><br>Built for turf owners,<br>local sponsors and clubs.</div>
+      <div class="acts"><a onclick="go('login')">Log in</a><a onclick="go('signup')">Start a tournament</a></div>
+    </div>
+    <div class="x-bot"><span class="sc">(Scroll)</span><span>/01</span></div>
+  </section>
+
+  <section class="blk rv" id="about" style="border:0;padding-top:110px">
+    ${sh('01','The Studio')}
+    <div class="big">We give the people who run local sport the tools of a league office. <em>Registrations, fixtures, scores, sponsors — one panel.</em></div>
+    <div class="reel">
+      <canvas id="pitch"></canvas>
+      <div class="hud"><span id="hudscore">TTN 0 — 0 NOF</span><span id="hudclock">00:00</span></div>
+      <div class="hud2"><b>●</b> Live · Sunday Sixes Cup · Sample match</div>
+      <div class="goal" id="hudgoal">GOAL</div>
+      <button class="btn solid play" onclick="go('signup')">▶ Start your season</button>
+    </div>
+    <div class="detailgrid">
+      <div><div class="mono" style="color:var(--mute);margin-bottom:12px">[ FOCUS ]</div><p style="font-size:20px">One host, one source of truth. From the first team call to the final whistle, everything lives in the same place — no WhatsApp archaeology, no lost brackets.</p></div>
+      <div class="recog"><div class="mono" style="color:var(--mute);border:0;padding:0 0 12px">[ CAPABILITIES ]</div>
+        <div><span>Sports supported</span><b>× 8</b></div><div><span>Tournament formats</span><b>× 2</b></div><div><span>Host modules</span><b>× 6</b></div><div><span>Teams per event</span><b>2 – ∞</b></div></div>
+    </div>
+  </section>
+
+  <section class="blk rv" id="projects" style="border:0">
+    ${sh('02','Selected tournaments')}
+    <div class="pcards">${proj.map((p,i)=>`<div class="pc" onclick="go('signup')"><div class="viz"><i style="background:${p[3]}"></i><b>${p[0]}</b></div><div class="meta mono"><span>0${i+1} · ${p[1]}</span><span>2026 · ${p[2]}</span></div><div class="meta mono" style="color:var(--mute)"><span>SAMPLE EVENT</span><span>Host one like this →</span></div></div>`).join('')}</div>
+  </section>
+
+  <section class="blk rv" id="services" style="border:0">
+    ${sh('04','Services')}
+    ${svcs.map((s,i)=>`<div class="svc"><b>${s}</b><span class="mono">(0${i+1})</span></div>`).join('')}
+    <div class="band"></div>
+  </section>
+
+  <section class="blk rv" id="team" style="border:0">
+    ${sh('05','Who it\'s for')}
+    <div class="grid3" style="background:none;border:0;gap:22px">${team.map(t=>`<div class="tm"><svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="17" fill="#333"/><path d="M16 100c0-30 68-30 68 0z" fill="#333"/></svg><h3 style="font-size:24px;letter-spacing:-.02em">${t[0]}</h3><p style="color:var(--mute);margin:6px 0 12px">${t[1]}</p></div>`).join('')}</div>
+  </section>
+
+  <section class="blk rv" id="contact" style="border:0">
+    ${sh('06','Contact')}
+    <a class="cta" onclick="go('signup')" style="cursor:pointer">Got a tournament in mind?<br>Let's host it together ↗</a>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn solid" onclick="go('signup')">Host signup →</button><button class="btn" onclick="go('login')">Log in</button><a class="btn" onclick="nav2('#intro')" style="cursor:pointer">Back to top ↑</a></div>
+  </section>`;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+  heroInit();
+  reelInit();
+}
+
+// ---------- live match reel ----------
+function reelInit(){
+  // Live top-down match: mowed pitch, regulation markings, two 4-3-3 sides, passing / shots / saves / goals.
+  const cv=document.getElementById('pitch');if(!cv)return;
+  const ctx=cv.getContext('2d'),box=cv.parentElement;
+  const PL=105,PW=68,dpr=Math.min(2,devicePixelRatio||1);
+  let W=0,H=0,S=1,ox=0,oy=0,bgc=null;
+  const X=m=>ox+m*S,Y=m=>oy+m*S;
+  function renderPitch(){
+    const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+    g.fillStyle='#2c6e2f';g.fillRect(0,0,W,H);
+    const n=18,sw=(PL+12)*S/n;                                  // mowing stripes across the full ground
+    for(let i=0;i<n+2;i++){g.fillStyle=i%2?'#327a34':'#3b8a3c';g.fillRect(X(-6)+i*sw,0,sw+1,H)}
+    const nt=document.createElement('canvas');nt.width=nt.height=160;const nx=nt.getContext('2d'),id=nx.createImageData(160,160);
+    for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=26}
+    nx.putImageData(id,0,0);g.fillStyle=g.createPattern(nt,'repeat');g.fillRect(0,0,W,H);   // grass grain
+    g.globalCompositeOperation='screen';                       // four floodlights
+    [[-.05,-.15],[1.05,-.15],[-.05,1.15],[1.05,1.15]].forEach(([fx,fy])=>{const x=fx*W,y=fy*H,r=Math.max(W,H)*.7;
+      const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,250,225,.20)');gr.addColorStop(1,'rgba(255,250,225,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)});
+    g.globalCompositeOperation='source-over';
+    g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='rgba(255,255,255,.9)';g.lineWidth=Math.max(1.4,.13*S);
+    const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke()};
+    const spot=(x,y)=>{g.beginPath();g.arc(X(x),Y(y),Math.max(1.6,.28*S),0,7);g.fill()};
+    g.strokeRect(X(0),Y(0),PL*S,PW*S);line([[52.5,0],[52.5,68]]);
+    g.beginPath();g.arc(X(52.5),Y(34),9.15*S,0,7);g.stroke();spot(52.5,34);
+    const th=Math.acos(5.5/9.15);
+    [[0,1],[PL,-1]].forEach(([gx,d])=>{
+      line([[gx,13.84],[gx+16.5*d,13.84],[gx+16.5*d,54.16],[gx,54.16]]);
+      line([[gx,24.84],[gx+5.5*d,24.84],[gx+5.5*d,43.16],[gx,43.16]]);
+      spot(gx+11*d,34);
+      g.beginPath();if(d>0)g.arc(X(11),Y(34),9.15*S,-th,th);else g.arc(X(94),Y(34),9.15*S,Math.PI-th,Math.PI+th);g.stroke();
+      // goal frame + net
+      const x0=d>0?X(-2.2):X(PL),gw=2.2*S;
+      g.save();g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x0,Y(30.34),gw,7.32*S);
+      g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=.7;
+      for(let s=.5;s<2.2;s+=.5){g.beginPath();g.moveTo(d>0?X(-s):X(PL+s),Y(30.34));g.lineTo(d>0?X(-s):X(PL+s),Y(37.66));g.stroke()}
+      for(let s=30.84;s<37.66;s+=.5){g.beginPath();g.moveTo(x0,Y(s));g.lineTo(x0+gw,Y(s));g.stroke()}
+      g.restore();g.lineWidth=Math.max(2,.2*S);g.strokeRect(x0,Y(30.34),gw,7.32*S);g.lineWidth=Math.max(1.4,.13*S);
+    });
+    [[0,0,0],[PL,0,Math.PI/2],[PL,PW,Math.PI],[0,PW,-Math.PI/2]].forEach(([x,y,a])=>{g.beginPath();g.arc(X(x),Y(y),S,a,a+Math.PI/2);g.stroke()});
+    const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);  // vignette
+    vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+    return c;
+  }
+  function size(){W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;
+    S=Math.min((W-60)/(PL+6),(H-56)/(PW+4));ox=(W-PL*S)/2;oy=(H-PW*S)/2;bgc=renderPitch()}
+  size();
+  // ---- teams ----
+  const F=[[5,34],[22,12],[19,26],[19,42],[22,56],[38,20],[35,34],[38,48],[52,14],[55,34],[52,54]];
+  const T=[{name:'TTN',kit:'#f2f2ee',num:'#111',gk:'#f5c518',dir:1},{name:'NOF',kit:'#d6221f',num:'#fff',gk:'#1fa3d6',dir:-1}];
+  const P=[];T.forEach((t,ti)=>F.forEach(([x,y],i)=>{const bx=ti?PL-x:x,by=ti?PW-y:y;P.push({t:ti,i,bx,by,x:bx,y:by,ph:Math.random()*9})}));
+  const score=[0,0],ball={x:52.5,y:34,h:0,own:null,fl:null},hud=document.getElementById('hudscore'),clk=document.getElementById('hudclock'),flash=document.getElementById('hudgoal');
+  let hold=0,simT=0,pause=0;
+  const goalX=t=>t===0?PL:0;
+  function kickoff(team){P.forEach(p=>{p.x=p.bx;p.y=p.by});ball.x=52.5;ball.y=34;ball.h=0;ball.fl=null;ball.own=P.find(p=>p.t===team&&p.i===9);hold=1.2}
+  kickoff(0);
+  const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function kick(to,speed,loft,tx,ty){const fx=ball.x,fy=ball.y,ex=to?to.x:tx,ey=to?to.y:ty,dist=Math.hypot(ex-fx,ey-fy);
+    ball.fl={fx,fy,ex,ey,to,t:0,dur:Math.max(.25,dist/speed),peak:loft?dist*.12:0,shot:!to};ball.own=null}
+  function decide(o){
+    const mates=P.filter(p=>p.t===o.t&&p!==o),gx=goalX(o.t),dg=Math.abs(gx-o.x);
+    if(dg<24&&Math.abs(o.y-34)<20&&Math.random()<.45){kick(null,30,false,gx+(o.t?-1.5:1.5),31.5+Math.random()*5);return}
+    const opts=mates.filter(m=>d2(m,o)<36&&d2(m,o)>6).map(m=>({m,w:1+Math.max(0,(m.x-o.x)*T[o.t].dir)*.08+(m.i===0?-0.8:0)}));
+    if(!opts.length){hold=.4;return}
+    let r=Math.random()*opts.reduce((s,a)=>s+Math.max(.05,a.w),0),pick=opts[0].m;for(const a of opts){r-=Math.max(.05,a.w);if(r<=0){pick=a.m;break}}
+    const far=d2(pick,o)>26;
+    if(Math.random()<.16){const opp=P.filter(p=>p.t!==o.t).sort((a,b)=>d2(a,pick)-d2(b,pick))[0];kick(opp,far?18:22,far)}
+    else kick(pick,far?18:22,far);
+  }
+  function step(dt){
+    simT+=dt;if(pause>0){pause-=dt;if(pause<=0)kickoff(ball.lastConceded);return}
+    const bx=ball.x,by=ball.y,att=ball.own?ball.own.t:ball.fl&&ball.fl.to?ball.fl.to.t:null;
+    // pressing: nearest outfield player of each side chases the ball
+    const chasers=[0,1].map(t=>P.filter(p=>p.t===t&&p.i).sort((a,b)=>Math.hypot(a.x-bx,a.y-by)-Math.hypot(b.x-bx,b.y-by))[0]);
+    for(const p of P){
+      let tx,ty;
+      if(p.i===0){tx=p.bx+(bx-p.bx)*.08;ty=34+(by-34)*.35}
+      else{const push=att===p.t?11:-3;tx=p.bx+(bx-52.5)*.5+push*T[p.t].dir;ty=p.by+(by-34)*.28}
+      tx+=Math.sin(simT*.7+p.ph)*1.6;ty+=Math.cos(simT*.6+p.ph*1.3)*1.6;
+      if(chasers[p.t]===p&&att!==p.t){tx=bx;ty=by}
+      if(ball.own===p){tx=p.x+T[p.t].dir*3;ty=p.y+(34-p.y)*.1}
+      if(ball.fl&&ball.fl.to===p){tx=ball.fl.ex;ty=ball.fl.ey}
+      const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),sp=(ball.own===p?4.5:7)*dt;
+      if(d>.05){p.x+=dx/d*Math.min(d,sp);p.y+=dy/d*Math.min(d,sp)}
+      p.x=Math.max(-1,Math.min(PL+1,p.x));p.y=Math.max(.5,Math.min(PW-.5,p.y));
+    }
+    if(ball.own){const o=ball.own;ball.x=o.x+T[o.t].dir*.7;ball.y=o.y+.2;ball.h=0;
+      const near=P.find(p=>p.t!==o.t&&Math.hypot(p.x-ball.x,p.y-ball.y)<1.1);
+      if(near&&Math.random()<dt*1.2){ball.own=near;hold=.5}             // tackle
+      else if((hold-=dt)<=0){hold=.5+Math.random()*1.1;decide(o)}}
+    else if(ball.fl){const f=ball.fl;f.t+=dt/f.dur;const k=Math.min(1,f.t);
+      ball.x=f.fx+(f.ex-f.fx)*k;ball.y=f.fy+(f.ey-f.fy)*k;ball.h=f.peak*4*k*(1-k);
+      if(f.shot){const def=f.ex>50?1:0,gk=P.find(p=>p.t===def&&p.i===0);
+        if(k>.82&&!f.decided){f.decided=1;f.saved=Math.random()<.5}
+        if(k>=1){if(f.saved){ball.own=gk;hold=1.2}else{score[1-def]++;ball.lastConceded=def;pause=2.2;
+          if(flash){flash.classList.remove('on');void flash.offsetWidth;flash.classList.add('on')}}ball.fl=null}}
+      else if(k>=1){ball.own=f.to;ball.fl=null;hold=.35+Math.random()*.7}}
+    if(hud)hud.textContent=`${T[0].name} ${score[0]} — ${score[1]} ${T[1].name}`;
+    if(clk){const m=Math.floor(simT*3/60),s=Math.floor(simT*3%60);clk.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+  }
+  function draw(){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(bgc,0,0,W,H);
+    const r=Math.max(3.5,.95*S),sorted=[...P].sort((a,b)=>a.y-b.y);
+    for(const p of sorted){ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(X(p.x)+r*.45,Y(p.y)+r*.55,r*1.05,r*.7,0,0,7);ctx.fill()}
+    for(const p of sorted){const t=T[p.t];ctx.fillStyle=p.i?t.kit:t.gk;ctx.beginPath();ctx.arc(X(p.x),Y(p.y),r,0,7);ctx.fill();
+      ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();
+      if(r>6){ctx.fillStyle=p.i?t.num:'#111';ctx.font=`600 ${r*1.05}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.i+1,X(p.x),Y(p.y)+.5)}}
+    const br=Math.max(2.4,.42*S)*(1+ball.h*.05);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(X(ball.x)+ball.h*S*.25,Y(ball.y)+ball.h*S*.35+1,br,br*.6,0,0,7);ctx.fill();
+    const by=Y(ball.y)-ball.h*S*.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(ball.x),by,br,0,7);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.stroke();
+    ctx.fillStyle='#222';ctx.beginPath();ctx.arc(X(ball.x)-br*.2,by-br*.15,br*.33,0,7);ctx.fill();
+  }
+  let vis=true,last=0;
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(box);
+  const onR=()=>{if(cv.isConnected)size();else removeEventListener('resize',onR)};addEventListener('resize',onR);
+  cancelAnimationFrame(window._pitchRaf);
+  function loop(now){if(!cv.isConnected)return;window._pitchRaf=requestAnimationFrame(loop);
+    const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(!vis||!bgc)return;
+    if(box.clientWidth!==W)size();step(dt);draw()}
+  window._pitchRaf=requestAnimationFrame(loop);
+}
+
+// ---------- interactive WebGL hero ----------
+function glHero(hero){
+  // Drifting grain blobs + wordmark that smears and dissolves where the pointer passes.
+  // Returns false if WebGL is unavailable, so the caller can keep the 2D fallback.
+  const cv=document.createElement('canvas');cv.className='x-gl';
+  const gl=cv.getContext('webgl',{antialias:false,premultipliedAlpha:false})||cv.getContext('experimental-webgl');
+  if(!gl)return false;
+  hero.insertBefore(cv,hero.querySelector('.x-word'));
+  const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  const FS=`precision highp float;
+  uniform sampler2D uText,uTrail;uniform vec2 uRes;uniform float uTime;varying vec2 v;
+  float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+  float fb3(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*n(p);p=p*1.9+vec2(3.1,7.7);a*=.5;}return s/.875;}
+  void main(){
+    vec2 uv=v;float t=max(0.,texture2D(uTrail,uv).r-.06)/.94;
+    vec2 p=uv*vec2(uRes.x/uRes.y,1.);
+    vec2 q=vec2(fb3(p*.6+uTime*.025),fb3(p*.6+vec2(5.2,1.3)-uTime*.02));
+    float f=fb3(p*.85+q*1.1+vec2(uTime*.01,0.)+t*.35);
+    float bg=smoothstep(.47,.60,f);
+    vec3 col=mix(vec3(.025,.085,.095),vec3(.72,.765,.745),bg);
+    vec2 off=(vec2(fbm(p*3.+uTime*.8),fbm(p*3.-uTime*.8+4.))-.5)*t*vec2(.16,.05);
+    float a=texture2D(uText,uv+off).a;
+    float g=h(floor(gl_FragCoord.xy)+floor(uTime*24.)*17.31);
+    float w=fbm(p*7.+uTime*.6);
+    float er=clamp(t*1.5,0.,1.);
+    a*=step(er*.98,mix(g,w,.5));
+    col=mix(col,vec3(1.),a*.96);
+    col+=(g-.5)*.24;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+  let prog;
+  try{prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link')}catch(e){cv.remove();return false}
+  gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=k=>gl.getUniformLocation(prog,k);
+  const mkTex=unit=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
+  const texText=mkTex(0),texTrail=mkTex(1);
+  gl.uniform1i(U('uText'),0);gl.uniform1i(U('uTrail'),1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  const tc=document.createElement('canvas'),tx=tc.getContext('2d');      // wordmark
+  const rc=document.createElement('canvas'),rx=rc.getContext('2d');      // pointer trail (low-res)
+  let W=0,H=0,dpr=Math.min(1.5,devicePixelRatio||1);
+  function drawText(){
+    tc.width=Math.round(W*dpr);tc.height=Math.round(H*dpr);
+    tx.clearRect(0,0,tc.width,tc.height);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';
+    const word='TURF HOST';tx.font='800 100px Inter, system-ui, sans-serif';
+    if('letterSpacing' in tx)tx.letterSpacing='-4.5px';
+    const s=(tc.width-48*dpr)/tx.measureText(word).width;
+    tx.font=`800 ${100*s}px Inter, system-ui, sans-serif`;if('letterSpacing' in tx)tx.letterSpacing=(-4.5*s)+'px';
+    tx.fillText(word,tc.width/2,tc.height*.5);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texText);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);
+  }
+  function size(){
+    const r=hero.getBoundingClientRect();W=r.width;H=r.height;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);gl.viewport(0,0,cv.width,cv.height);
+    rc.width=Math.max(32,Math.round(W/5));rc.height=Math.max(32,Math.round(H/5));rx.fillStyle='#000';rx.fillRect(0,0,rc.width,rc.height);
+    drawText();
+  }
+  size();
+  if(document.fonts&&document.fonts.load)document.fonts.load('800 100px Inter').then(()=>{if(cv.isConnected)drawText()}).catch(()=>{});
+  const onResize=()=>{if(cv.isConnected)size();else removeEventListener('resize',onResize)};addEventListener('resize',onResize);
+  // pointer -> soft brush strokes into the trail canvas
+  let last=null;const pts=[];
+  hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();pts.push([e.clientX-r.left,e.clientY-r.top])});
+  hero.addEventListener('pointerleave',()=>{last=null});
+  function brush(x,y,rad){const g=rx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');rx.fillStyle=g;rx.fillRect(x-rad,y-rad,rad*2,rad*2)}
+  cancelAnimationFrame(window._glRaf);
+  const t0=performance.now();
+  function frame(now){
+    if(!cv.isConnected)return;
+    window._glRaf=requestAnimationFrame(frame);
+    if(scrollY>H*1.1)return; // off-screen: idle
+    rx.globalCompositeOperation='source-over';rx.fillStyle='rgba(0,0,0,.045)';rx.fillRect(0,0,rc.width,rc.height);  // fade the trail
+    rx.globalCompositeOperation='lighter';
+    const k=rc.width/W;
+    while(pts.length){const p=pts.shift();
+      if(last){const dx=p[0]-last[0],dy=p[1]-last[1],d=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(d/8)),rad=(26+Math.min(d,140)*.5)*k;
+        for(let i=1;i<=steps;i++)brush((last[0]+dx*i/steps)*k,(last[1]+dy*i/steps)*k,rad)}
+      last=p}
+    rx.globalCompositeOperation='source-over';
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texTrail);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rc);
+    gl.uniform2f(U('uRes'),cv.width,cv.height);gl.uniform1f(U('uTime'),(now-t0)/1000);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  window._glRaf=requestAnimationFrame(frame);
+  return true;
+}
+function fitWord(w){
+  // measure the inline span (its width is the text's width), then scale so it spans the viewport edge to edge
+  if(!w||!w.isConnected)return;const s=w.firstElementChild;
+  w.style.fontSize='100px';const tw=s.getBoundingClientRect().width;
+  if(tw>0)w.style.fontSize=(100*(innerWidth-48)/tw)+'px';
+}
+function heroInit(){
+  const cv=document.getElementById('blob'),w=document.getElementById('xword');if(!cv)return;
+  const hero=document.getElementById('intro');
+  if(glHero(hero)){ // interactive WebGL version; the 2D canvas below is only the fallback
+    cv.style.display='none';w.style.opacity='0';hero.querySelectorAll('.x-grain').forEach(g=>g.style.display='none');
+    cancelAnimationFrame(window._blobRaf);return;
+  }
+  const fit=()=>fitWord(w);
+  fit();(document.fonts&&document.fonts.ready||Promise.resolve()).then(fit);
+  if(!window._fitBound){window._fitBound=1;addEventListener('resize',()=>fitWord(document.getElementById('xword')))}
+  // fallback: slow drifting dark blobs on a pale field, drawn small and scaled up so they blur for free
+  const ctx=cv.getContext('2d');
+  const size=()=>{cv.width=Math.max(60,Math.round(cv.clientWidth/7));cv.height=Math.max(40,Math.round(cv.clientHeight/7))};size();
+  const blobs=[[.42,.28,.34,.0],[.18,.95,.42,1.7],[.92,.05,.3,3.1],[.66,.62,.22,4.4],[1.05,.9,.28,5.6]];
+  cancelAnimationFrame(window._blobRaf);
+  let last=0;
+  const draw=t=>{
+    if(!cv.isConnected)return;
+    window._blobRaf=requestAnimationFrame(draw);
+    if(t-last<33)return;last=t;
+    if(cv.width!==Math.round(cv.clientWidth/7))size();
+    const W=cv.width,H=cv.height,s=t/1000;
+    ctx.fillStyle='#b9c5c1';ctx.fillRect(0,0,W,H);
+    for(const[bx,by,br,ph] of blobs){
+      const x=(bx+Math.sin(s*.13+ph)*.12)*W,y=(by+Math.cos(s*.11+ph*1.3)*.14)*H,r=br*Math.max(W,H)*(1+Math.sin(s*.2+ph)*.12);
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'rgba(9,29,32,1)');g.addColorStop(.55,'rgba(9,29,32,.95)');g.addColorStop(1,'rgba(9,29,32,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,r*1.35,r,Math.sin(s*.05+ph),0,7);ctx.fill();
+    }
+  };
+  window._blobRaf=requestAnimationFrame(draw);
+}
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>innerHeight*.85),{passive:true});
+(function(){const c=document.createElement('div');c.className='cur';document.body.appendChild(c);
+  addEventListener('pointermove',e=>{c.style.left=e.clientX+'px';c.style.top=e.clientY+'px';c.classList.toggle('big',!!e.target.closest('.pc,.svc,.cta,.btn,a'))})})();
+
+// ---------- auth ----------
+function authView(mode){
+  const s=mode==='signup';
+  $('#app').innerHTML=`<form class="auth" id="af">
+    <span class="kicker">[ ${s?'HOST REGISTRATION':'HOST ACCESS'} ]</span>
+    <h2>${s?'Create your host account':'Welcome back'}</h2>
+    ${s?`<div class="field"><label>Your name</label><input name="name" required></div>
+    <div class="two"><div class="field"><label>Organization / turf name</label><input name="org" required placeholder="e.g. Green Arena"></div>
+    <div class="field"><label>I am a</label><select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div>
+    <div class="field"><label>City</label><input name="city" placeholder="Kolkata"></div>`:''}
+    <div class="field"><label>Email</label><input name="email" type="email" required></div>
+    <div class="field"><label>Password</label><input name="pw" type="password" required minlength="4"></div>
+    <div class="err" id="err"></div>
+    <button class="btn solid" style="width:100%;margin-top:6px">${s?'Create account':'Log in'}</button>
+    <div class="note">${s?'Have an account? <a href="#login" style="text-decoration:underline">Log in</a>':'New host? <a href="#signup" style="text-decoration:underline">Sign up</a>'}<br>Hackathon build — accounts are stored in this browser only.</div>
+  </form>`;
+  $('#af').onsubmit=e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.email=f.email.trim().toLowerCase();
+    if(s){
+      if(DB.users.some(u=>u.email===f.email))return $('#err').textContent='That email is already registered.';
+      DB.users.push({name:f.name,org:f.org,role:f.role,city:f.city,email:f.email,pw:f.pw});DB.session=f.email;save();toast('Account created');go('overview');
+    }else{
+      const u=DB.users.find(u=>u.email===f.email&&u.pw===f.pw);
+      if(!u)return $('#err').textContent='Wrong email or password.';
+      DB.session=u.email;save();go('overview');
+    }
+  };
+}
+
+// ---------- modal form helper ----------
+function modal(title,fields,onOk,okLabel='Save',sub=''){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<form class="modal"><h3>${title}</h3><div class="note" style="margin:0 0 12px">${sub}</div>
+  ${fields.map(f=>`<div class="field"><label>${f.l}</label>${f.t==='select'?`<select name="${f.n}">${f.o.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${String(f.v)===String(v)?'selected':''}>${esc(t)}</option>`}).join('')}</select>`:`<input name="${f.n}" type="${f.t||'text'}" value="${esc(f.v??'')}" ${f.r?'required':''} ${f.p?`placeholder="${esc(f.p)}"`:''}>`}</div>`).join('')}
+  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn solid">${okLabel}</button><button type="button" class="btn" id="cx">Cancel</button></div></form>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.querySelector('#cx').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  ov.querySelector('form').onsubmit=e=>{e.preventDefault();onOk(Object.fromEntries(new FormData(e.target)));close()};
+  const first=ov.querySelector('input');first&&first.focus();
+}
+
+// ---------- overview ----------
+function overview(){
+  const d=mine(),u=me();
+  const teams=d.tournaments.reduce((a,t)=>a+t.teams.filter(x=>x.status==='approved').length,0);
+  const rev=d.tournaments.reduce((a,t)=>a+t.teams.filter(x=>x.paid&&x.status==='approved').length*t.fee,0);
+  const spons=d.tournaments.reduce((a,t)=>a+(t.sponsors||[]).reduce((s,x)=>s+Number(x.amount||0),0),0);
+  $('#app').innerHTML=`
+  <div class="apphead"><div><span class="kicker">[ ${esc(ROLES[u.role])} / ${esc(u.city||'—')} ]</span><h1>Hello, ${esc(u.name.split(' ')[0])}.<br><span style="color:var(--mute)">${esc(u.org)}</span></h1></div>
+  <button class="btn solid" onclick="newTournament()">+ New tournament</button></div>
+  <div class="stats">
+    <div class="stat"><span class="mono">Tournaments</span><b>${d.tournaments.length}</b></div>
+    <div class="stat"><span class="mono">Teams approved</span><b>${teams}</b></div>
+    <div class="stat"><span class="mono">Entry fees collected</span><b>${inr(rev)}</b></div>
+    <div class="stat"><span class="mono">Sponsorship</span><b>${inr(spons)}</b></div>
+    <div class="stat"><span class="mono">Venues</span><b>${d.venues.length}</b></div>
+  </div>
+  <div class="sub"><h3>[ Recent tournaments ]</h3><a class="mono" style="cursor:pointer" onclick="go('tournaments')">View all →</a></div>
+  ${d.tournaments.length?tTable(d.tournaments.slice(-4).reverse()):`<div class="empty">No tournaments yet.<br><button class="btn solid" onclick="newTournament()">Create your first tournament</button> <button class="btn" onclick="seed()">Load sample data</button></div>`}`;
+}
+function tTable(list){
+  const d=mine();
+  return `<div class="tablewrap"><table><tr><th>[ Tournament ]</th><th>[ Sport ]</th><th>[ Venue ]</th><th>[ Starts ]</th><th>[ Teams ]</th><th>[ Fee ]</th><th>[ Status ]</th></tr>
+  ${list.map(t=>`<tr class="click" onclick="go('t-${t.id}')"><td><b>${esc(t.name)}</b><br><span class="mono" style="color:var(--mute)">${t.format==='league'?'League':'Knockout'}</span></td><td>${esc(t.sport)}</td><td>${esc((d.venues.find(v=>v.id===t.venue)||{}).name||'—')}</td><td>${esc(t.start||'—')}</td><td>${t.teams.filter(x=>x.status==='approved').length}/${t.max}</td><td>${inr(t.fee)}</td><td><span class="tag ${t.status}">${t.status}</span></td></tr>`).join('')}</table></div>`;
+}
+
+// ---------- tournaments ----------
+const SPORTS=['Football','Box cricket','Cricket','Futsal','Badminton','Pickleball','Basketball','Volleyball'];
+function tournaments(){
+  const d=mine();
+  $('#app').innerHTML=`<div class="apphead"><div><span class="kicker">[ REGISTER ]</span><h1>Tournaments</h1></div><button class="btn solid" onclick="newTournament()">+ New tournament</button></div>
+  ${d.tournaments.length?tTable([...d.tournaments].reverse()):`<div class="empty">Nothing here yet.<br><button class="btn solid" onclick="newTournament()">Create tournament</button></div>`}`;
+}
+function newTournament(){
+  const d=mine();
+  modal('New tournament',[
+    {l:'Tournament name',n:'name',r:1,p:'Sunday Sixes Cup'},
+    {l:'Sport',n:'sport',t:'select',o:SPORTS},
+    {l:'Format',n:'format',t:'select',o:[['league','League (round-robin)'],['knockout','Knockout']]},
+    {l:'Venue',n:'venue',t:'select',o:[['','— none yet —'],...d.venues.map(v=>[v.id,v.name])]},
+    {l:'Start date',n:'start',t:'date'},
+    {l:'Entry fee per team (₹)',n:'fee',t:'number',v:1000},
+    {l:'Prize pool (₹)',n:'prize',t:'number',v:10000},
+    {l:'Max teams',n:'max',t:'number',v:8},
+  ],f=>{
+    const t={id:uid(),name:f.name,sport:f.sport,format:f.format,venue:f.venue,start:f.start,fee:+f.fee||0,prize:+f.prize||0,max:Math.max(2,+f.max||8),status:'open',teams:[],matches:[],sponsors:[]};
+    d.tournaments.push(t);save();toast('Tournament created');go('t-'+t.id);
+  },'Create','Registrations open as soon as you create it.');
+}
+function T(id){return mine().tournaments.find(t=>t.id===id)}
+function detail(id){
+  const t=T(id);if(!t)return go('tournaments');
+  const d=mine(),v=d.venues.find(x=>x.id===t.venue);
+  const approved=t.teams.filter(x=>x.status==='approved');
+  const fees=approved.filter(x=>x.paid).length*t.fee;
+  const sp=t.sponsors.reduce((s,x)=>s+Number(x.amount||0),0);
+  const rounds=[...new Set(t.matches.map(m=>m.round))];
+  $('#app').innerHTML=`
+  <div class="apphead"><div><span class="kicker">[ <a style="cursor:pointer" onclick="go('tournaments')">TOURNAMENTS</a> / ${esc(t.sport)} / ${t.format==='league'?'LEAGUE':'KNOCKOUT'} ]</span><h1>${esc(t.name)}</h1></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="tag ${t.status}">${t.status}</span>
+  <select style="width:auto" onchange="setStatus('${t.id}',this.value)">${['draft','open','live','done'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="btn sm danger" onclick="delT('${t.id}')">Delete</button></div></div>
+  <div class="stats">
+    <div class="stat"><span class="mono">Teams</span><b>${approved.length}/${t.max}</b></div>
+    <div class="stat"><span class="mono">Venue</span><b style="font-size:18px;line-height:1.6">${esc(v?v.name:'Not set')}</b></div>
+    <div class="stat"><span class="mono">Starts</span><b style="font-size:18px;line-height:1.6">${esc(t.start||'TBD')}</b></div>
+    <div class="stat"><span class="mono">Fees collected</span><b>${inr(fees)}</b></div>
+    <div class="stat"><span class="mono">Prize pool</span><b>${inr(t.prize)}</b></div>
+    <div class="stat"><span class="mono">Sponsorship</span><b>${inr(sp)}</b></div>
+  </div>
+  <div class="detailgrid">
+  <div>
+    <div class="sub"><h3>[ Team registry ]</h3><button class="btn sm" onclick="addTeam('${t.id}')">+ Add team</button></div>
+    ${t.teams.length?`<div class="tablewrap"><table><tr><th>[ Team ]</th><th>[ Captain ]</th><th>[ Paid ]</th><th>[ Status ]</th><th></th></tr>
+    ${t.teams.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.captain||'—')}<br><span class="mono" style="color:var(--mute)">${esc(x.phone||'')}</span></td>
+    <td><button class="btn sm" onclick="togglePaid('${t.id}','${x.id}')">${x.paid?'✓ Paid':'Unpaid'}</button></td>
+    <td><span class="tag ${x.status==='approved'?'ok':x.status==='rejected'?'no':'draft'}">${x.status}</span></td>
+    <td style="white-space:nowrap">${x.status!=='approved'?`<button class="btn sm" onclick="teamSt('${t.id}','${x.id}','approved')">Approve</button> `:''}${x.status!=='rejected'?`<button class="btn sm danger" onclick="teamSt('${t.id}','${x.id}','rejected')">Reject</button>`:''}</td></tr>`).join('')}</table></div>`:`<div class="empty">No teams yet. Add teams manually or share your registration link.</div>`}
+    <div class="share">Player registration link (next build):<br>turfhost.app/join/${t.id}</div>
+
+    <div class="sub"><h3>[ Sponsors ]</h3><button class="btn sm" onclick="addSponsorTo('${t.id}')">+ Attach sponsor</button></div>
+    ${t.sponsors.length?`<div class="tablewrap"><table><tr><th>[ Sponsor ]</th><th>[ Amount ]</th><th></th></tr>${t.sponsors.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${inr(x.amount)}</td><td><button class="btn sm danger" onclick="rmSp('${t.id}',${i})">×</button></td></tr>`).join('')}</table></div>`:`<div class="empty">No sponsors attached.</div>`}
+  </div>
+  <div>
+    <div class="sub"><h3>[ Fixtures ]</h3><div style="display:flex;gap:6px">
+      ${t.format==='knockout'&&t.matches.length?`<button class="btn sm" onclick="nextRound('${t.id}')">Next round</button>`:''}
+      <button class="btn sm solid" onclick="genFixtures('${t.id}')">${t.matches.length?'Redraw':'Generate'}</button></div></div>
+    ${t.matches.length?rounds.map(r=>`<div class="mono" style="margin:14px 0 6px;color:var(--mute)">Round ${r}</div><div class="mwrap">${t.matches.filter(m=>m.round===r).map(m=>matchRow(t,m)).join('')}</div>`).join(''):`<div class="empty">Approve at least 2 teams, then generate fixtures.</div>`}
+    ${t.format==='league'&&t.matches.length?`<div class="sub"><h3>[ Standings ]</h3></div>${standings(t)}`:''}
+    ${t.format==='knockout'&&t.matches.length?champ(t):''}
+  </div></div>`;
+}
+function matchRow(t,m){
+  const nm=id=>id==='BYE'?'BYE':(t.teams.find(x=>x.id===id)||{name:'?'}).name;
+  const bye=m.a==='BYE'||m.b==='BYE';
+  return `<div class="match"><span class="mono" style="color:var(--mute)">${m.id.slice(0,2).toUpperCase()}</span><b>${esc(nm(m.a))}</b>
+  ${bye?`<span></span><span>–</span><span></span>`:`<input type="number" min="0" value="${m.sa??''}" onchange="score('${t.id}','${m.id}','sa',this.value)"><span>–</span><input type="number" min="0" value="${m.sb??''}" onchange="score('${t.id}','${m.id}','sb',this.value)">`}
+  <b style="text-align:left">${esc(nm(m.b))}</b></div>`;
+}
+function standings(t){
+  const s={};t.teams.filter(x=>x.status==='approved').forEach(x=>s[x.id]={n:x.name,p:0,w:0,d:0,l:0,f:0,a:0,pts:0});
+  t.matches.forEach(m=>{if(m.sa==null||m.sb==null||m.sa===''||m.sb===''||!s[m.a]||!s[m.b])return;const A=s[m.a],B=s[m.b];A.p++;B.p++;A.f+=m.sa;A.a+=m.sb;B.f+=m.sb;B.a+=m.sa;
+    if(m.sa>m.sb){A.w++;B.l++;A.pts+=3}else if(m.sa<m.sb){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}});
+  const rows=Object.values(s).sort((a,b)=>b.pts-a.pts||(b.f-b.a)-(a.f-a.a)||b.f-a.f);
+  return `<div class="tablewrap"><table><tr><th>#</th><th>[ Team ]</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.n)}</b></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f-r.a}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></div>`;
+}
+function winner(m){if(m.b==='BYE')return m.a;if(m.a==='BYE')return m.b;if(m.sa==null||m.sb==null||m.sa===''||m.sb===''||m.sa===m.sb)return null;return m.sa>m.sb?m.a:m.b}
+function champ(t){
+  const last=Math.max(...t.matches.map(m=>m.round));const ms=t.matches.filter(m=>m.round===last);
+  if(ms.length===1){const w=winner(ms[0]);if(w){const x=t.teams.find(z=>z.id===w);return `<div class="sub"><h3>[ Champion ]</h3></div><div class="cell" style="border:1px solid var(--ink)"><h3>🏆 ${esc(x.name)}</h3></div>`}}
+  return '';
+}
+function setStatus(id,s){T(id).status=s;save();detail(id)}
+function delT(id){modal('Delete tournament?',[],()=>{const d=mine();d.tournaments=d.tournaments.filter(t=>t.id!==id);save();go('tournaments')},'Delete','This removes teams, fixtures and sponsors for this tournament.')}
+function addTeam(id){modal('Add team',[{l:'Team name',n:'name',r:1},{l:'Captain',n:'captain'},{l:'Phone',n:'phone'}],f=>{
+  const t=T(id);t.teams.push({id:uid(),name:f.name,captain:f.captain,phone:f.phone,status:'approved',paid:false});save();detail(id)})}
+function teamSt(id,tid,s){const t=T(id);const x=t.teams.find(z=>z.id===tid);
+  if(s==='approved'&&t.teams.filter(z=>z.status==='approved').length>=t.max)return toast('Tournament is full');
+  x.status=s;save();detail(id)}
+function togglePaid(id,tid){const x=T(id).teams.find(z=>z.id===tid);x.paid=!x.paid;save();detail(id)}
+function score(id,mid,k,v){const m=T(id).matches.find(x=>x.id===mid);m[k]=v===''?null:+v;save();detail(id)}
+function genFixtures(id){
+  const t=T(id);const ids=t.teams.filter(x=>x.status==='approved').map(x=>x.id);
+  if(ids.length<2)return toast('Need at least 2 approved teams');
+  t.matches=[];
+  if(t.format==='league'){
+    const a=[...ids];if(a.length%2)a.push('BYE');const n=a.length;
+    for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x!=='BYE'&&y!=='BYE')t.matches.push({id:uid(),round:r+1,a:x,b:y,sa:null,sb:null})}a.splice(1,0,a.pop())}
+  }else{
+    const a=[...ids].sort(()=>Math.random()-.5);if(a.length%2)a.push('BYE');
+    for(let i=0;i<a.length;i+=2)t.matches.push({id:uid(),round:1,a:a[i],b:a[i+1],sa:null,sb:null});
+  }
+  t.status='live';save();detail(id);toast('Fixtures generated');
+}
+function nextRound(id){
+  const t=T(id);const last=Math.max(...t.matches.map(m=>m.round));const ms=t.matches.filter(m=>m.round===last);
+  if(ms.length===1)return toast('Final already played out');
+  const w=ms.map(winner);if(w.some(x=>!x))return toast('Enter all scores first (no draws)');
+  if(w.length%2)w.push('BYE');
+  for(let i=0;i<w.length;i+=2)t.matches.push({id:uid(),round:last+1,a:w[i],b:w[i+1],sa:null,sb:null});
+  save();detail(id);
+}
+
+// ---------- venues ----------
+function venues(){
+  const d=mine();
+  $('#app').innerHTML=`<div class="apphead"><div><span class="kicker">[ GROUNDS ]</span><h1>Venues</h1></div><button class="btn solid" onclick="venueForm()">+ Add venue</button></div>
+  ${d.venues.length?`<div class="tablewrap"><table><tr><th>[ Name ]</th><th>[ Location ]</th><th>[ Surface ]</th><th>[ Sports ]</th><th>[ Rate / hr ]</th><th>[ Events ]</th><th></th></tr>
+  ${d.venues.map(v=>`<tr><td><b>${esc(v.name)}</b></td><td>${esc(v.loc)}</td><td>${esc(v.surface)}</td><td>${esc(v.sports)}</td><td>${inr(v.rate)}</td><td>${d.tournaments.filter(t=>t.venue===v.id).length}</td><td style="white-space:nowrap"><button class="btn sm" onclick="venueForm('${v.id}')">Edit</button> <button class="btn sm danger" onclick="rmVenue('${v.id}')">×</button></td></tr>`).join('')}</table></div>`:`<div class="empty">No venues listed.<br><button class="btn solid" onclick="venueForm()">Add your first turf</button></div>`}`;
+}
+function venueForm(id){
+  const d=mine(),v=d.venues.find(x=>x.id===id)||{};
+  modal(id?'Edit venue':'Add venue',[{l:'Venue name',n:'name',r:1,v:v.name},{l:'Location / area',n:'loc',v:v.loc},{l:'Surface',n:'surface',t:'select',o:['Artificial turf','Natural grass','Hard court','Indoor wood','Clay'],v:v.surface},{l:'Sports',n:'sports',v:v.sports,p:'Football, Box cricket'},{l:'Rate per hour (₹)',n:'rate',t:'number',v:v.rate||1200}],f=>{
+    if(id)Object.assign(v,f);else d.venues.push({id:uid(),...f});save();venues()});
+}
+function rmVenue(id){const d=mine();d.venues=d.venues.filter(v=>v.id!==id);d.tournaments.forEach(t=>{if(t.venue===id)t.venue=''});save();venues()}
+
+// ---------- sponsors ----------
+function sponsors(){
+  const d=mine();
+  const tot=n=>d.tournaments.reduce((s,t)=>s+t.sponsors.filter(x=>x.name===n).reduce((a,x)=>a+Number(x.amount),0),0);
+  $('#app').innerHTML=`<div class="apphead"><div><span class="kicker">[ PARTNERS ]</span><h1>Sponsors</h1></div><button class="btn solid" onclick="sponsorForm()">+ Add sponsor</button></div>
+  ${d.sponsors.length?`<div class="tablewrap"><table><tr><th>[ Sponsor ]</th><th>[ Category ]</th><th>[ Contact ]</th><th>[ Total committed ]</th><th></th></tr>
+  ${d.sponsors.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.cat)}</td><td>${esc(s.contact)}</td><td>${inr(tot(s.name))}</td><td><button class="btn sm danger" onclick="rmSponsor('${s.id}')">×</button></td></tr>`).join('')}</table></div>`:`<div class="empty">No sponsors yet.<br><button class="btn solid" onclick="sponsorForm()">Add sponsor</button></div>`}`;
+}
+function sponsorForm(){const d=mine();modal('Add sponsor',[{l:'Business name',n:'name',r:1},{l:'Category',n:'cat',p:'Sports store, Café, Gym…'},{l:'Contact (name / phone)',n:'contact'}],f=>{d.sponsors.push({id:uid(),...f});save();sponsors()})}
+function rmSponsor(id){const d=mine();d.sponsors=d.sponsors.filter(s=>s.id!==id);save();sponsors()}
+function addSponsorTo(id){
+  const d=mine(),t=T(id);
+  modal('Attach sponsor',[{l:'Sponsor',n:'name',t:'select',o:d.sponsors.length?d.sponsors.map(s=>s.name):['(add sponsors first)']},{l:'Amount (₹)',n:'amount',t:'number',v:5000}],f=>{
+    if(!d.sponsors.length)return toast('Add a sponsor in the Sponsors tab first');
+    t.sponsors.push({name:f.name,amount:+f.amount||0});save();detail(id)});
+}
+function rmSp(id,i){T(id).sponsors.splice(i,1);save();detail(id)}
+
+// ---------- sample data ----------
+function seed(){
+  const d=mine(),u=me();
+  const v={id:uid(),name:u.org+' Arena',loc:u.city||'Salt Lake',surface:'Artificial turf',sports:'Football, Box cricket',rate:1500};
+  d.venues.push(v);d.sponsors.push({id:uid(),name:'Bhaiya Sports Store',cat:'Sports store',contact:'Raju · 98xxxxxx01'},{id:uid(),name:'FitNation Gym',cat:'Gym',contact:'Anita · 98xxxxxx02'});
+  const names=['Turf Titans','Night Owls FC','Blue Strikers','Goal Diggers','Red Falcons','Sunday Legends'];
+  d.tournaments.push({id:uid(),name:'Weekend Sixes Cup',sport:'Football',format:'league',venue:v.id,start:'2027-01-10',fee:1200,prize:15000,max:8,status:'open',
+    teams:names.map((n,i)=>({id:uid(),name:n,captain:'Captain '+(i+1),phone:'90000000'+i,status:i===5?'pending':'approved',paid:i%2===0})),
+    matches:[],sponsors:[{name:'Bhaiya Sports Store',amount:10000},{name:'FitNation Gym',amount:5000}]});
+  save();toast('Sample data loaded');route();
+}
+
+// ---------- counter loader ----------
+(function(){
+  const L=document.getElementById('loader'),num=document.getElementById('lnum');
+  if(!L)return;
+  document.body.classList.add('ld');
+  let target=0,shown=0,t0=performance.now(),finished=false;
+  const bump=v=>{target=Math.max(target,v)};
+  bump(25);
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>bump(70));
+  const loaded=()=>bump(100);
+  if(document.readyState==='complete')loaded();else addEventListener('load',loaded);
+  setTimeout(()=>bump(100),3500); // never hang
+  function step(now){
+    // ease toward the real progress, never faster than the minimum run time
+    const minT=Math.min(1,(now-t0)/1600);
+    const cap=Math.min(target,minT*100);
+    shown+=(cap-shown)*.12;
+    if(cap>=100&&shown>99.5)shown=100;
+    num.textContent=Math.round(shown);
+    if(shown>=100&&!finished){finished=true;
+      setTimeout(()=>{L.classList.add('out');document.body.classList.remove('ld');setTimeout(()=>L.remove(),900)},250);return}
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+// ---------- assistant (Claude via /api/chat; tools run here, on the local data) ----------
+const AI={msgs:[],busy:false,el:null};
+function aiMount(){
+  if(AI.el)return;
+  const w=document.createElement('div');w.id='ai';
+  w.innerHTML=`<button class="ai-fab" onclick="aiOpen(true)" aria-label="Open assistant"><span class="ai-dot"></span>Ask Turf Host</button>
+  <section class="ai-panel" role="dialog" aria-label="Turf Host assistant">
+    <div class="ai-head"><span class="ai-dot"></span><b>Turf Host assistant</b><button onclick="aiClear()">Clear</button><button onclick="aiOpen(false)" aria-label="Close">Close</button></div>
+    <div class="ai-log" id="aiLog"></div>
+    <form class="ai-form" onsubmit="event.preventDefault();aiSend()"><textarea id="aiIn" placeholder="Ask, or tell me what to do…" rows="1"></textarea><button id="aiGo">Send</button></form>
+  </section>`;
+  document.body.appendChild(w);AI.el=w;aiSampler();
+  const ta=$('#aiIn');
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend()}});
+  ta.addEventListener('input',()=>{ta.style.height='44px';ta.style.height=Math.min(120,ta.scrollHeight)+'px'});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&w.classList.contains('open'))aiOpen(false)});
+  aiWelcome();
+}
+function aiOpen(on){aiMount();AI.el.classList.toggle('open',on);if(on)setTimeout(()=>$('#aiIn').focus(),60)}
+function aiWelcome(){
+  const u=me();const log=$('#aiLog');log.innerHTML='';
+  aiLine('bot',`Hi${u?' '+u.name.split(' ')[0]:''}. I can read your tournaments and make changes for you: add teams, draw fixtures, record scores, attach sponsors.`);
+  const s=document.createElement('div');s.className='ai-sugs';
+  ['Summarise my tournaments','Which teams haven’t paid?','Create a 6-team box cricket knockout for next Saturday','How should I price entry fees?'].forEach(q=>{
+    const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>{$('#aiIn').value=q;aiSend()};s.appendChild(b)});
+  log.appendChild(s);
+}
+function aiClear(){if(AI.busy)return;AI.msgs=[];AI.turns=[];aiWelcome()}
+function aiLine(kind,text){const log=$('#aiLog');const d=document.createElement('div');d.className=kind==='act'||kind==='bad'?'ai-act'+(kind==='bad'?' bad':''):'ai-msg '+kind;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function aiTyping(on){const log=$('#aiLog');let t=log.querySelector('.ai-typing');if(on&&!t){t=document.createElement('div');t.className='ai-typing';t.innerHTML='<i></i><i></i><i></i>';log.appendChild(t);log.scrollTop=log.scrollHeight}if(!on&&t)t.remove()}
+function aiBusy(on){AI.busy=on;$('#aiGo').disabled=on;aiTyping(on)}
+
+const AI_TOOLS=[{"name":"get_host_data","description":"Get the signed-in host's profile, today's date, the page they are on, and all their tournaments (with teams, fixtures and sponsors), venues and sponsors, including the IDs other tools need.","inputSchema":{"type":"object","properties":{}}},{"name":"create_tournament","description":"Create a tournament. Registrations open immediately.","inputSchema":{"type":"object","properties":{"name":{"type":"string","description":"Tournament name"},"sport":{"type":"string","enum":["Football","Box cricket","Cricket","Futsal","Badminton","Pickleball","Basketball","Volleyball"]},"format":{"type":"string","enum":["league","knockout"],"description":"league = round-robin"},"venue_id":{"type":"string","description":"ID of one of the host's venues, optional"},"start":{"type":"string","description":"Start date, YYYY-MM-DD, optional"},"fee":{"type":"number","description":"Entry fee per team in rupees"},"prize":{"type":"number","description":"Prize pool in rupees"},"max_teams":{"type":"number","description":"Maximum teams, at least 2"}},"required":["name","sport","format"]}},{"name":"set_tournament_status","description":"Change a tournament's status.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"status":{"type":"string","enum":["draft","open","live","done"]}},"required":["tournament_id","status"]}},{"name":"add_team","description":"Register a team in a tournament. It is approved straight away unless the tournament is full, in which case it is added as pending.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"name":{"type":"string","description":"Team name"},"captain":{"type":"string","description":"Captain name, optional"},"phone":{"type":"string","description":"Captain phone, optional"},"paid":{"type":"boolean","description":"Entry fee already paid"}},"required":["tournament_id","name"]}},{"name":"set_team_status","description":"Approve, reject or set a team back to pending.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"team_id":{"type":"string","description":"Team ID"},"status":{"type":"string","enum":["approved","pending","rejected"]}},"required":["tournament_id","team_id","status"]}},{"name":"mark_team_paid","description":"Mark a team's entry fee as paid or unpaid.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"team_id":{"type":"string","description":"Team ID"},"paid":{"type":"boolean"}},"required":["tournament_id","team_id","paid"]}},{"name":"generate_fixtures","description":"Draw fixtures from the approved teams (round-robin for league, random first round for knockout). Replaces existing fixtures and scores, and sets the tournament live.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"}},"required":["tournament_id"]}},{"name":"next_round","description":"Knockout only: create the next round from the winners of the latest round. Every match in it needs a decisive score.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"}},"required":["tournament_id"]}},{"name":"record_score","description":"Record a match score. score_a belongs to the match's team a, score_b to team b.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"match_id":{"type":"string","description":"Match ID"},"score_a":{"type":"number","description":"Score of team a"},"score_b":{"type":"number","description":"Score of team b"}},"required":["tournament_id","match_id","score_a","score_b"]}},{"name":"add_venue","description":"List a new venue (turf or court).","inputSchema":{"type":"object","properties":{"name":{"type":"string","description":"Venue name"},"location":{"type":"string","description":"Area / address"},"surface":{"type":"string","enum":["Artificial turf","Natural grass","Hard court","Indoor wood","Clay"]},"sports":{"type":"string","description":"Comma-separated sports played there"},"rate":{"type":"number","description":"Rate per hour in rupees"}},"required":["name"]}},{"name":"add_sponsor","description":"Add a sponsor to the host's sponsor list.","inputSchema":{"type":"object","properties":{"name":{"type":"string","description":"Business name"},"category":{"type":"string","description":"e.g. Sports store, Café, Gym"},"contact":{"type":"string","description":"Contact name / phone"}},"required":["name"]}},{"name":"attach_sponsor","description":"Record a sponsor's commitment to a tournament. The sponsor is added to the sponsor list if missing.","inputSchema":{"type":"object","properties":{"tournament_id":{"type":"string","description":"Tournament ID"},"sponsor_name":{"type":"string","description":"Sponsor name"},"amount":{"type":"number","description":"Amount committed in rupees"}},"required":["tournament_id","sponsor_name","amount"]}},{"name":"open_page","description":"Show a page of the panel to the host.","inputSchema":{"type":"object","properties":{"page":{"type":"string","enum":["overview","tournaments","venues","sponsors","tournament"]},"tournament_id":{"type":"string","description":"Required when page is tournament"}},"required":["page"]}}];
+const AI_RULES="You are the Turf Host assistant, built into the organizer panel of Turf Host: a tool for turf owners, local sponsors, clubs and event organizers in India who run small sports tournaments (football, box cricket, futsal, badminton and similar).\n\nYou help the signed-in host run their tournaments: answer questions about their data, and make changes with the tools.\n- Call get_host_data before answering anything about the host's tournaments, teams, fixtures, venues or sponsors; do not guess IDs or numbers. Call it again after a change if you need fresh IDs.\n- Make changes only when the host asks for them. If a request is ambiguous (for example two tournaments share a name), ask which one.\n- You cannot delete anything; tell the host to use the Delete buttons in the panel for that.\n- Money is in Indian rupees; write amounts like ₹12,000.\n- Keep replies short and practical, a few sentences or a compact list. Plain text, no markdown tables or headings.\n- For general questions about organising tournaments (formats, scheduling, pricing, getting sponsors), give concise, concrete advice.";
+
+// Inside a Claude artifact viewer the page can ask Claude directly (on the viewer's
+// own account) through claude.use("sample"); everywhere else it uses /api/chat.
+let aiSamplerP=null;
+function aiSampler(){
+  if(!aiSamplerP)aiSamplerP=(window.claude&&typeof claude.use==='function')?claude.use('sample').catch(()=>null):Promise.resolve(null);
+  return aiSamplerP;
+}
+const aiSampleErr={not_granted:'Claude access wasn’t allowed for this page, so the assistant is off here.',sampling_disabled:'Claude isn’t available for this account.',rate_limited:'Too many requests just now. Wait a moment and try again.',session_expired:'Your Claude session expired. Sign in again.',refused:'I can’t help with that one. Try rephrasing, or ask something about your tournaments.',empty_completion:'I didn’t get an answer. Try asking a different way.',prompt_too_large:'This chat got too long. Press Clear and start again.'};
+async function aiSendSample(sample,text){
+  if(!AI.turns)AI.turns=[];
+  AI.turns.push({role:'user',content:text});
+  while(AI.turns.length>24)AI.turns.splice(0,2);
+  aiBusy(true);
+  let bubble=null,off=0,last='';
+  const lim=await sample.limits().catch(()=>null);
+  const canTools=!!(lim&&lim.tools);
+  let tools;
+  if(canTools){
+    tools=AI_TOOLS.slice(0,lim.tools.maxCount||AI_TOOLS.length).map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,
+      execute:input=>{try{const out=aiRun(t.name,input||{});if(out&&out.note)aiLine('act',out.note);aiRefresh();bubble=null;off=last.length;return out&&out.data!==undefined?out.data:out}
+        catch(e){aiLine('bad',t.name.replace(/_/g,' ')+': '+e.message);bubble=null;off=last.length;throw e}}}));
+  }
+  const rules=AI_RULES+(canTools?'':'\n\nYou cannot change anything in this view. Here is the host’s current data:\n'+JSON.stringify(aiRun('get_host_data',{}).data))
+    +'\n\nThe conversation with the host follows.';
+  try{
+    const opts={modelTier:'quick',onText:({text})=>{last=text;const part=text.slice(off).trim();if(!part)return;if(!bubble){aiTyping(false);bubble=aiLine('bot','')}bubble.textContent=part;const l=$('#aiLog');l.scrollTop=l.scrollHeight}};
+    if(tools)opts.tools=tools;else opts.cache=false;
+    const r=await sample([{role:'user',content:rules},...AI.turns],opts);
+    AI.turns.push({role:'assistant',content:r.text});
+    if(r.truncated)aiLine('err','(Reply cut short.)');
+  }catch(e){
+    AI.turns.pop();
+    if(bubble&&!(e&&e.text))bubble.remove()
+    aiLine('err',aiSampleErr[e&&e.code]||'The assistant is unavailable right now. Try again.');
+  }finally{aiBusy(false);aiRefresh()}
+}
+
+async function aiSend(){
+  const ta=$('#aiIn');const text=ta.value.trim();
+  if(!text||AI.busy)return;
+  ta.value='';ta.style.height='44px';
+  AI.el.querySelector('.ai-sugs')?.remove();
+  aiLine('me',text);
+  const sampler=await aiSampler();
+  if(sampler)return aiSendSample(sampler,text);
+  AI.msgs.push({role:'user',content:text});
+  aiBusy(true);
+  try{
+    for(let step=0;step<12;step++){
+      const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:AI.msgs})});
+      let data=null;try{data=await r.json()}catch(e){}
+      if(!r.ok||!data||!Array.isArray(data.content)){
+        AI.msgs.pop(); // drop the unanswered user turn so the chat stays valid
+        throw new Error(data&&data.error?data.error:(r.status===404||r.status===405?'The assistant backend isn’t running here. It works once the site is deployed to Cloudflare Pages with the ANTHROPIC_API_KEY secret set.':'The assistant is unavailable right now.'));
+      }
+      if(data.stop_reason==='refusal'){
+        AI.msgs.pop();
+        aiLine('err','I can’t help with that one. Try rephrasing, or ask something about your tournaments.');break;
+      }
+      AI.msgs.push({role:'assistant',content:data.content}); // keep the blocks exactly as returned
+      const said=data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+      if(said)aiLine('bot',said);
+      if(data.stop_reason==='max_tokens'){aiLine('err','(Reply cut short.)')}
+      const calls=data.content.filter(b=>b.type==='tool_use');
+      if(data.stop_reason!=='tool_use'||!calls.length)break;
+      const results=calls.map(c=>{
+        try{const out=aiRun(c.name,c.input||{});if(out&&out.note)aiLine('act',out.note);
+          return{type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out&&out.data!==undefined?out.data:out)}}
+        catch(e){aiLine('bad',c.name.replace(/_/g,' ')+': '+e.message);return{type:'tool_result',tool_use_id:c.id,content:e.message,is_error:true}}
+      });
+      AI.msgs.push({role:'user',content:results});
+      aiRefresh();
+      aiTyping(true);
+    }
+  }catch(e){aiLine('err',e.message)}
+  finally{aiBusy(false)}
+}
+function aiRefresh(){const h=(location.hash||'#home').slice(1);if(['overview','tournaments','venues','sponsors'].includes(h)||h.startsWith('t-'))route()}
+
+// tool helpers: validate everything the model sends before touching data
+const aiStr=(v,n,req)=>{if(v==null||v===''){if(req)throw new Error(n+' is required');return''}if(typeof v!=='string')throw new Error(n+' must be text');return v.trim().slice(0,120)};
+const aiNum=(v,n,def)=>{if(v==null||v==='')return def;const x=Number(v);if(!isFinite(x)||x<0)throw new Error(n+' must be a non-negative number');return Math.round(x)};
+const aiOne=(v,n,opts)=>{if(!opts.includes(v))throw new Error(n+' must be one of: '+opts.join(', '));return v};
+function aiT(id){const t=T(aiStr(id,'tournament_id',1));if(!t)throw new Error('No tournament with id '+id+'. Call get_host_data for current IDs.');return t}
+function aiTeam(t,id){const x=t.teams.find(z=>z.id===id);if(!x)throw new Error('No team with id '+id+' in '+t.name);return x}
+
+function aiRun(name,a){
+  const d=mine();if(!d)throw new Error('Not signed in');
+  const nm=(t,id)=>id==='BYE'?'BYE':(t.teams.find(x=>x.id===id)||{name:'?'}).name;
+  switch(name){
+  case 'get_host_data':{
+    const u=me();
+    return{note:'Read your data',data:{host:{name:u.name,org:u.org,role:ROLES[u.role]||u.role,city:u.city},today:new Date().toISOString().slice(0,10),current_page:(location.hash||'#overview').slice(1),
+      venues:d.venues.map(v=>({id:v.id,name:v.name,location:v.loc,surface:v.surface,sports:v.sports,rate_per_hour:+v.rate||0})),
+      sponsors:d.sponsors.map(s=>({id:s.id,name:s.name,category:s.cat,contact:s.contact})),
+      tournaments:d.tournaments.map(t=>({id:t.id,name:t.name,sport:t.sport,format:t.format,status:t.status,start:t.start||null,venue:(d.venues.find(v=>v.id===t.venue)||{}).name||null,
+        entry_fee:t.fee,prize_pool:t.prize,max_teams:t.max,
+        teams:t.teams.map(x=>({id:x.id,name:x.name,captain:x.captain||'',phone:x.phone||'',status:x.status,paid:!!x.paid})),
+        matches:t.matches.map(m=>({id:m.id,round:m.round,a:nm(t,m.a),b:nm(t,m.b),score_a:m.sa,score_b:m.sb})),
+        sponsors:t.sponsors.map(s=>({name:s.name,amount:+s.amount||0}))}))}};
+  }
+  case 'create_tournament':{
+    const venue=a.venue_id?aiStr(a.venue_id,'venue_id'):'';
+    if(venue&&!d.venues.find(v=>v.id===venue))throw new Error('No venue with id '+venue);
+    const start=a.start?aiStr(a.start,'start'):'';
+    if(start&&!/^\d{4}-\d{2}-\d{2}$/.test(start))throw new Error('start must be YYYY-MM-DD');
+    const t={id:uid(),name:aiStr(a.name,'name',1),sport:aiOne(a.sport,'sport',SPORTS),format:aiOne(a.format,'format',['league','knockout']),venue,start,
+      fee:aiNum(a.fee,'fee',1000),prize:aiNum(a.prize,'prize',10000),max:Math.max(2,Math.min(64,aiNum(a.max_teams,'max_teams',8))),status:'open',teams:[],matches:[],sponsors:[]};
+    d.tournaments.push(t);save();
+    return{note:'Created '+t.name,data:{ok:true,tournament_id:t.id}};
+  }
+  case 'set_tournament_status':{const t=aiT(a.tournament_id);t.status=aiOne(a.status,'status',['draft','open','live','done']);save();return{note:t.name+' → '+t.status,data:{ok:true}}}
+  case 'add_team':{
+    const t=aiT(a.tournament_id);const full=t.teams.filter(z=>z.status==='approved').length>=t.max;
+    const x={id:uid(),name:aiStr(a.name,'name',1),captain:aiStr(a.captain,'captain'),phone:aiStr(a.phone,'phone'),status:full?'pending':'approved',paid:a.paid===true};
+    t.teams.push(x);save();
+    return{note:'Added '+x.name+' to '+t.name+(full?' (pending, full)':''),data:{ok:true,team_id:x.id,status:x.status}};
+  }
+  case 'set_team_status':{
+    const t=aiT(a.tournament_id),x=aiTeam(t,a.team_id),s=aiOne(a.status,'status',['approved','pending','rejected']);
+    if(s==='approved'&&x.status!=='approved'&&t.teams.filter(z=>z.status==='approved').length>=t.max)throw new Error(t.name+' is full ('+t.max+' teams)');
+    x.status=s;save();return{note:x.name+' '+s,data:{ok:true}};
+  }
+  case 'mark_team_paid':{const t=aiT(a.tournament_id),x=aiTeam(t,a.team_id);if(typeof a.paid!=='boolean')throw new Error('paid must be true or false');x.paid=a.paid;save();return{note:x.name+(a.paid?' marked paid':' marked unpaid'),data:{ok:true}}}
+  case 'generate_fixtures':{
+    const t=aiT(a.tournament_id);if(t.teams.filter(x=>x.status==='approved').length<2)throw new Error('Need at least 2 approved teams');
+    const keep=location.hash;genFixtures(t.id);if(location.hash!==keep)location.hash=keep;
+    return{note:'Drew '+t.matches.length+' fixtures for '+t.name,data:{ok:true,matches:t.matches.length}};
+  }
+  case 'next_round':{
+    const t=aiT(a.tournament_id);if(t.format!=='knockout')throw new Error('next_round is for knockout tournaments');if(!t.matches.length)throw new Error('Generate fixtures first');
+    const last=Math.max(...t.matches.map(m=>m.round)),ms=t.matches.filter(m=>m.round===last);
+    if(ms.length===1)throw new Error('The final is the latest round');if(ms.some(m=>!winner(m)))throw new Error('Every match in round '+last+' needs a decisive score');
+    nextRound(t.id);return{note:'Round '+(last+1)+' drawn',data:{ok:true,round:last+1}};
+  }
+  case 'record_score':{
+    const t=aiT(a.tournament_id),m=t.matches.find(x=>x.id===a.match_id);if(!m)throw new Error('No match with id '+a.match_id);
+    if(m.a==='BYE'||m.b==='BYE')throw new Error('That match is a bye');
+    const sa=aiNum(a.score_a,'score_a'),sb=aiNum(a.score_b,'score_b');if(sa==null||sb==null)throw new Error('Both scores are required');
+    m.sa=sa;m.sb=sb;save();return{note:nm(t,m.a)+' '+sa+'–'+sb+' '+nm(t,m.b),data:{ok:true}};
+  }
+  case 'add_venue':{
+    const v={id:uid(),name:aiStr(a.name,'name',1),loc:aiStr(a.location,'location'),surface:a.surface?aiOne(a.surface,'surface',['Artificial turf','Natural grass','Hard court','Indoor wood','Clay']):'Artificial turf',sports:aiStr(a.sports,'sports'),rate:aiNum(a.rate,'rate',1200)};
+    d.venues.push(v);save();return{note:'Added venue '+v.name,data:{ok:true,venue_id:v.id}};
+  }
+  case 'add_sponsor':{const s={id:uid(),name:aiStr(a.name,'name',1),cat:aiStr(a.category,'category'),contact:aiStr(a.contact,'contact')};d.sponsors.push(s);save();return{note:'Added sponsor '+s.name,data:{ok:true,sponsor_id:s.id}}}
+  case 'attach_sponsor':{
+    const t=aiT(a.tournament_id),n=aiStr(a.sponsor_name,'sponsor_name',1),amt=aiNum(a.amount,'amount');if(amt==null)throw new Error('amount is required');
+    let s=d.sponsors.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!s){s={id:uid(),name:n,cat:'',contact:''};d.sponsors.push(s)}
+    t.sponsors.push({name:s.name,amount:amt});save();return{note:s.name+' → '+t.name+' '+inr(amt),data:{ok:true}};
+  }
+  case 'open_page':{
+    const p=aiOne(a.page,'page',['overview','tournaments','venues','sponsors','tournament']);
+    if(p==='tournament'){const t=aiT(a.tournament_id);go('t-'+t.id);return{note:'Opened '+t.name,data:{ok:true}}}
+    go(p);return{note:'Opened '+p,data:{ok:true}};
+  }
+  default:throw new Error('Unknown tool '+name);
+  }
+}
+
+route();
+</script>
+</body>
+</html>

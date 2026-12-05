@@ -1,0 +1,8 @@
+{
+  "name": "turfhost",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}
