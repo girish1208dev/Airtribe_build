@@ -166,7 +166,7 @@ body.onhome:not(.scrolled) .ai-fab{opacity:0;pointer-events:none}
 footer{border-top:1px solid var(--line);padding:30px 28px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 /* ---------- assistant ---------- */
 #ai{display:none}
-body.authed #ai{display:block}
+body.authed #ai,#ai.open{display:block}
 .ai-fab{position:fixed;right:24px;bottom:24px;z-index:120;display:flex;align-items:center;gap:10px;background:rgba(17,17,17,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);color:var(--ink);padding:12px 16px 12px 14px;cursor:pointer;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;transition:border-color .25s,background .25s}
 .ai-fab:hover{border-color:#8fa7a2;background:rgba(21,27,33,.92)}
 .ai-dot{width:8px;height:8px;border-radius:50%;background:#8fd1b8;box-shadow:0 0 0 0 rgba(143,209,184,.5);animation:aipulse 2.4s infinite}
@@ -250,6 +250,7 @@ window.addEventListener('hashchange',route);
 function renderChrome(h){
   const u=me();
   document.body.classList.toggle('authed',!!u);if(u)aiMount();
+  if(AI.el&&AI.who!==DB.session&&!AI.busy){AI.msgs=[];AI.turns=[];aiWelcome()}
   document.body.classList.toggle('onhome',h==='home'||!h);document.body.classList.toggle('scrolled',scrollY>innerHeight*.85);
   const rl=u?[['I','overview','Overview'],['T','tournaments','Tournaments'],['V','venues','Venues'],['S','sponsors','Sponsors']]:[['00','home','Top'],['01','#about','About'],['02','#projects','Projects'],['04','#services','Services'],['05','#team','Team'],['06','#contact','Contact']];
   $('#rail').innerHTML=rl.map(([c,k,t])=>`<a title="${t}" class="${h===k?'on':''}" onclick="nav2('${k}')">${c}</a>`).join('');
@@ -867,14 +868,16 @@ function aiMount(){
   aiWelcome();
 }
 // Hero buttons. The assistant works on the host's own data, so it needs a signed-in host.
-function chatWithAI(){if(!me()){toast('Log in to chat with the AI assistant');return go('login')}aiOpen(true)}
+function chatWithAI(){aiOpen(true)}
 function scheduleMatch(){toast('Match scheduling is coming next')}
 function aiOpen(on){aiMount();AI.el.classList.toggle('open',on);if(on)setTimeout(()=>$('#aiIn').focus(),60)}
 function aiWelcome(){
-  const u=me();const log=$('#aiLog');log.innerHTML='';
-  aiLine('bot',`Hi${u?' '+u.name.split(' ')[0]:''}. I can read your tournaments and make changes for you: add teams, draw fixtures, record scores, attach sponsors.`);
+  const u=me();const log=$('#aiLog');log.innerHTML='';AI.who=DB.session;
+  aiLine('bot',u?`Hi ${u.name.split(' ')[0]}. I can read your tournaments and make changes for you: add teams, draw fixtures, record scores, attach sponsors.`
+    :'Hi! Ask me anything about running sports matches and tournaments: formats, pricing, scheduling, finding players or sponsors. Log in and I can also manage your tournaments for you.');
   const s=document.createElement('div');s.className='ai-sugs';
-  ['Summarise my tournaments','Which teams haven’t paid?','Create a 6-team box cricket knockout for next Saturday','How should I price entry fees?'].forEach(q=>{
+  (u?['Summarise my tournaments','Which teams haven’t paid?','Create a 6-team box cricket knockout for next Saturday','How should I price entry fees?']
+    :['How should I price entry fees?','League or knockout for 8 teams?','How do I find sponsors for a local tournament?','Best time slots to fill a football match?']).forEach(q=>{
     const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>{$('#aiIn').value=q;aiSend()};s.appendChild(b)});
   log.appendChild(s);
 }
@@ -954,7 +957,7 @@ async function aiSend(){
       const results=calls.map(c=>{
         try{const out=aiRun(c.name,c.input||{});if(out&&out.note)aiLine('act',out.note);
           return{type:'tool_result',tool_use_id:c.id,content:JSON.stringify(out&&out.data!==undefined?out.data:out)}}
-        catch(e){aiLine('bad',c.name.replace(/_/g,' ')+': '+e.message);return{type:'tool_result',tool_use_id:c.id,content:e.message,is_error:true}}
+        catch(e){if(me())aiLine('bad',c.name.replace(/_/g,' ')+': '+e.message);return{type:'tool_result',tool_use_id:c.id,content:e.message,is_error:true}}
       });
       AI.msgs.push({role:'user',content:results});
       aiRefresh();
@@ -973,7 +976,7 @@ function aiT(id){const t=T(aiStr(id,'tournament_id',1));if(!t)throw new Error('N
 function aiTeam(t,id){const x=t.teams.find(z=>z.id===id);if(!x)throw new Error('No team with id '+id+' in '+t.name);return x}
 
 function aiRun(name,a){
-  const d=mine();if(!d)throw new Error('Not signed in');
+  const d=mine();if(!d)throw new Error('The visitor is not signed in, so there is no host data and nothing can be changed. Answer from general knowledge, and if they want their tournaments managed, tell them to log in or sign up as a host.');
   const nm=(t,id)=>id==='BYE'?'BYE':(t.teams.find(x=>x.id===id)||{name:'?'}).name;
   switch(name){
   case 'get_host_data':{
