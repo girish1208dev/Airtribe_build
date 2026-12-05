@@ -71,3 +71,16 @@ spend limit in the Claude Console.
 Hackathon build: accounts and tournament data are saved in each
 visitor's browser (localStorage). There is no shared database yet, so
 data does not sync between devices or users.
+
+## Deploy to Render
+
+`server.js` is a small Node server that serves the site and runs the same
+`functions/api/chat.js` handler, for hosts without Cloudflare Functions.
+`render.yaml` is a Render Blueprint for it.
+
+1. Render → New → Blueprint → pick this repo. Render reads `render.yaml`.
+2. Enter `ANTHROPIC_API_KEY` when Render asks for it.
+3. Health check: `/healthz`. Only `index.html` and `favicon.svg` are served as files.
+
+Run the same server locally: `npm install`, then `npm start` (reads `PORT` and
+`ANTHROPIC_API_KEY` from the environment).

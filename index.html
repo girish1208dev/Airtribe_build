@@ -148,6 +148,12 @@ main,header.top,footer,.rail{transition:opacity .8s ease}
 .x-top .acts a:hover{opacity:.6}
 .x-mark{width:66px;height:66px}
 .x-word{position:absolute;z-index:3;left:0;right:0;top:50%;transform:translateY(-52%);text-align:center;white-space:nowrap;font:800 20vw/0.8 Inter,sans-serif;letter-spacing:-.045em;text-transform:uppercase;color:#fff;user-select:none}
+.x-cta{position:absolute;z-index:6;left:0;right:0;top:calc(50% + 10vw + 28px);display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:0 20px}
+.x-cta .btn{padding:14px 24px;font-size:12px;border-color:#fff;color:#fff;display:inline-flex;align-items:center;gap:10px}
+.x-cta .btn:hover{background:#fff;color:#0a1f22}
+.x-cta .btn.solid{background:#fff;color:#0a1f22}
+.x-cta .btn.solid:hover{background:transparent;color:#fff}
+body.onhome:not(.scrolled) .ai-fab{opacity:0;pointer-events:none}
 .x-bot{position:absolute;z-index:5;left:30px;right:30px;bottom:24px;display:flex;justify-content:space-between;font:600 15px Inter,sans-serif;text-transform:uppercase}
 .x-bot .sc{animation:blink 2.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
@@ -270,6 +276,10 @@ function home(){
   <section class="x-hero" id="intro">
     <canvas id="blob"></canvas>
     <div class="x-word" id="xword"><span>TURF HOST</span></div>
+    <div class="x-cta">
+      <button class="btn solid" onclick="scheduleMatch()">Schedule a match</button>
+      <button class="btn" onclick="chatWithAI()"><span class="ai-dot"></span>Chat with AI</button>
+    </div>
     <div class="x-grain"></div><div class="x-grain b"></div>
     <div class="x-top">
       <a onclick="nav2('#intro')" aria-label="Turf Host"><svg class="x-mark" viewBox="0 0 100 100" fill="#fff"><path d="M8 14c14 4 26 3 42-4 16 7 28 8 42 4-6 6-16 10-28 11l-6 8c8 4 12 12 12 22 0 9-4 16-9 20l3 17h-6l-4-14h-8l-4 14h-6l3-17c-5-4-9-11-9-20 0-10 4-18 12-22l-6-8C24 24 14 20 8 14z"/><circle cx="50" cy="55" r="9" fill="#0a1f22"/></svg></a>
@@ -843,7 +853,7 @@ const AI={msgs:[],busy:false,el:null};
 function aiMount(){
   if(AI.el)return;
   const w=document.createElement('div');w.id='ai';
-  w.innerHTML=`<button class="ai-fab" onclick="aiOpen(true)" aria-label="Open assistant"><span class="ai-dot"></span>Ask Turf Host</button>
+  w.innerHTML=`<button class="ai-fab" onclick="aiOpen(true)" aria-label="Open assistant"><span class="ai-dot"></span>Chat with AI</button>
   <section class="ai-panel" role="dialog" aria-label="Turf Host assistant">
     <div class="ai-head"><span class="ai-dot"></span><b>Turf Host assistant</b><button onclick="aiClear()">Clear</button><button onclick="aiOpen(false)" aria-label="Close">Close</button></div>
     <div class="ai-log" id="aiLog"></div>
@@ -856,6 +866,9 @@ function aiMount(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&w.classList.contains('open'))aiOpen(false)});
   aiWelcome();
 }
+// Hero buttons. The assistant works on the host's own data, so it needs a signed-in host.
+function chatWithAI(){if(!me()){toast('Log in to chat with the AI assistant');return go('login')}aiOpen(true)}
+function scheduleMatch(){toast('Match scheduling is coming next')}
 function aiOpen(on){aiMount();AI.el.classList.toggle('open',on);if(on)setTimeout(()=>$('#aiIn').focus(),60)}
 function aiWelcome(){
   const u=me();const log=$('#aiLog');log.innerHTML='';
