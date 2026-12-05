@@ -2,17 +2,16 @@
 // Body: { "place": "Bengaluru" }  (optional; defaults to Bengaluru)
 //
 // Two agents decide the slots shown in "Schedule a match":
-// - Weather: the place's real hourly forecast from Open-Meteo (free, no key).
+// - Weather: the place's real hourly forecast from Open-Meteo, or MET Norway as a fallback (lib/weather.js).
 // - Demand Forecast: the match history in data/demand_forecast_matches.csv, summarized
 //   into fill rates by day and time plus holiday, payday and rain effects (lib/demand.js).
 // Claude weighs both and picks, for each of the next 7 days, the slot most likely to fill
 // with playable weather. If Claude is unavailable, fixed rules make the same choice from the
 // same data, and the response says so.
 import Anthropic from "@anthropic-ai/sdk";
+import { describe, findPlace, getForecast } from "../../lib/weather.js";
 import { buildProfile, calendarFor, demandLevel, expectedFill, parseCsv, profileText, recommendFormat, SKILLS } from "../../lib/demand.js";
 
-const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const DEMAND_CSV_PATH = "/data/demand_forecast_matches.csv";
 const DAYS = 7;
 // Start times that appear in the match history, minus the rarely played midday ones.
@@ -47,63 +46,6 @@ async function loadProfile(request, env) {
     console.error("schedule: demand data unavailable:", e.message);
     return null;
   }
-}
-
-// ---------- Open-Meteo ----------
-
-async function geocode(name, countryCode) {
-  const url = new URL(GEOCODE_URL);
-  url.search = new URLSearchParams({ name, count: "1", language: "en", format: "json", ...(countryCode && { countryCode }) });
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Place search failed (${res.status})`);
-  const r = (await res.json()).results?.[0];
-  return r && { name: r.name, label: [r.name, r.admin1, r.country].filter(Boolean).join(", "), latitude: r.latitude, longitude: r.longitude };
-}
-
-// Organizers are India-first. "Whitefield, Bengaluru" style input: try the whole text, then each part.
-async function findPlace(query) {
-  const tries = [query, ...query.split(",").map((s) => s.trim())].filter(Boolean);
-  for (const q of tries) {
-    const hit = (await geocode(q, "IN")) || (await geocode(q));
-    if (hit) return hit;
-  }
-  return null;
-}
-
-const FIELDS = ["temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "weather_code", "wind_gusts_10m"];
-
-async function forecast(place) {
-  const url = new URL(FORECAST_URL);
-  url.search = new URLSearchParams({
-    latitude: String(place.latitude), longitude: String(place.longitude),
-    hourly: FIELDS.join(","), timezone: "auto", forecast_days: String(DAYS + 1), wind_speed_unit: "kmh",
-  });
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Weather forecast failed (${res.status})`);
-  const data = await res.json();
-  const h = data.hourly;
-  const n = (arr, i) => arr?.[i] ?? 0;
-  const hours = h.time.map((time, i) => ({
-    time,
-    tempC: n(h.temperature_2m, i), feelsC: n(h.apparent_temperature, i),
-    rainChance: n(h.precipitation_probability, i), rainMm: n(h.precipitation, i),
-    code: n(h.weather_code, i), gustKmh: n(h.wind_gusts_10m, i),
-  }));
-  // "Now" in the venue's own time zone, as YYYY-MM-DDTHH:mm.
-  const now = new Date(Date.now() + data.utc_offset_seconds * 1000).toISOString().slice(0, 16);
-  return { hours, now, timezone: data.timezone };
-}
-
-function describe(code) {
-  if (code === 0) return "Clear sky";
-  if (code <= 2) return "Partly cloudy";
-  if (code === 3) return "Overcast";
-  if (code === 45 || code === 48) return "Fog";
-  if (code >= 51 && code <= 57) return "Drizzle";
-  if (code >= 61 && code <= 67) return code >= 65 ? "Heavy rain" : "Rain";
-  if (code >= 80 && code <= 82) return code === 82 ? "Violent rain showers" : "Rain showers";
-  if (code >= 95) return "Thunderstorm";
-  return "Cloudy";
 }
 
 // ---------- Slots ----------
@@ -240,9 +182,10 @@ export async function onRequestPost({ request, env }) {
   try {
     place = await findPlace(query);
     if (!place) return json({ error: `Couldn't find "${query}". Try a city name, e.g. Bengaluru.` }, 404);
-    fc = await forecast(place);
-  } catch {
-    return json({ error: "The weather service is not responding. Try again in a minute." }, 502);
+    fc = await getForecast(place, DAYS + 1);
+  } catch (e) {
+    console.error("schedule: weather failed:", e.message);
+    return json({ error: "The weather service is not responding. Try again in a minute.", detail: e.message }, 502);
   }
 
   const profile = await loadProfile(request, env);
@@ -293,6 +236,7 @@ export async function onRequestPost({ request, env }) {
     // Coordinates and time zone let the dashboard's verify page check the same spot.
     venue: { ...place, timezone: fc.timezone },
     source: picks ? "claude" : "rules",
+    weatherProvider: fc.provider,
     demandData: !!profile,
     days,
   });

@@ -948,7 +948,7 @@ async function smLoad(place){
     if(req!==SM.req)return; // closed, or a newer search started
     if(!r.ok)throw new Error(data.error||'Could not load the forecast.');
     SM.days=data.days;SM.label=data.place;SM.venue=data.venue;
-    $('#smSrc').textContent=`${data.place} · ${data.source==='claude'?`Slots picked by Claude AI from ${data.demandData?'match demand history and ':''}the Open-Meteo forecast`:`Slots picked by fixed rules from ${data.demandData?'match demand history and ':''}the forecast (AI unavailable)`}`;
+    $('#smSrc').textContent=`${data.place} · ${data.source==='claude'?`Slots picked by Claude AI from ${data.demandData?'match demand history and ':''}the ${esc(data.weatherProvider||'weather')} forecast`:`Slots picked by fixed rules from ${data.demandData?'match demand history and ':''}the forecast (AI unavailable)`}`;
     smRender();
   }catch(err){
     if(req!==SM.req)return;
