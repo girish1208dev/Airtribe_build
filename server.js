@@ -1,11 +1,19 @@
 // Node server for hosts without Cloudflare Pages Functions (e.g. Render).
-// Serves the static site and runs the same /api/chat handler as functions/api/chat.js,
-// so there is one copy of the assistant code. Needs Node 18+ (global fetch/Request/Response).
+// Serves the static site and runs the same /api/* handlers as functions/api/,
+// so there is one copy of the API code. Needs Node 18+ (global fetch/Request/Response).
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { onRequestPost as chat } from "./functions/api/chat.js";
+import { onRequestPost as schedule } from "./functions/api/schedule.js";
+
+const API = { "/api/chat": chat, "/api/schedule": schedule };
+
+// Demand Forecast data for /api/schedule. Read once at startup; it is not served publicly.
+const DEMAND_CSV = await readFile(new URL("./data/demand_forecast_matches.csv", import.meta.url), "utf8")
+  .catch((e) => (console.error("Demand data not loaded:", e.message), ""));
+const ENV = { ...process.env, DEMAND_CSV };
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PORT = Number(process.env.PORT) || 8788;
@@ -45,11 +53,12 @@ createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
 
-    if (url.pathname === "/api/chat") {
+    const handler = API[url.pathname];
+    if (handler) {
       if (req.method !== "POST") return send(res, new Response("Method not allowed", { status: 405 }));
       const body = await readBody(req);
       const request = new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body });
-      return send(res, await chat({ request, env: process.env }));
+      return send(res, await handler({ request, env: ENV }));
     }
 
     if (url.pathname === "/healthz") return send(res, new Response("ok"));

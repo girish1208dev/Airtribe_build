@@ -153,6 +153,47 @@ main,header.top,footer,.rail{transition:opacity .8s ease}
 .x-cta .btn:hover{background:#fff;color:#0a1f22}
 .x-cta .btn.solid{background:#fff;color:#0a1f22}
 .x-cta .btn.solid:hover{background:transparent;color:#fff}
+/* schedule a match popup */
+.sm-ov{position:fixed;inset:0;z-index:130;background:rgba(5,5,5,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;animation:smFade .2s ease}
+.sm{position:relative;background:var(--ink);color:#111;width:100%;max-width:660px;max-height:calc(100vh - 40px);overflow:auto;padding:38px 36px 28px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:smPop .25s cubic-bezier(.2,.7,.2,1)}
+@keyframes smFade{from{opacity:0}}
+@keyframes smPop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.sm-x{position:absolute;top:14px;right:16px;background:none;border:0;font-size:26px;line-height:1;color:#111;cursor:pointer;padding:4px 8px}
+.sm h2{text-align:center;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
+.sm-sub{text-align:center;color:#555;font-size:14px;margin-bottom:18px}
+.sm-loc{display:flex;gap:8px;max-width:380px;margin:0 auto 20px}
+.sm-loc input{background:#fff;color:#111;border:1px solid #c9c9c4;padding:9px 12px;font-size:14px}
+.sm-loc input:focus{border-color:#111}
+.sm-loc button,.sm-acc{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border:1px solid #111;transition:.15s;white-space:nowrap}
+.sm-loc button{background:#111;color:var(--ink);padding:0 14px}
+.sm table{width:100%;border-collapse:collapse;font-size:14px;background:transparent;border:0;color:#111}
+.sm tr:last-child td{border-bottom:1px solid #dcdcd6}
+.sm th{color:#666;border-bottom:1px solid #111;padding:10px 10px;text-align:left}
+.sm th:last-child,.sm td:last-child{text-align:right}
+.sm td{padding:13px 10px;border-bottom:1px solid #dcdcd6;vertical-align:middle}
+.sm-day{font-weight:600}
+.sm-time{color:#555;font-size:13px;white-space:nowrap}
+.sm-fmt{margin-top:7px;font-size:13px;color:#111}
+.sm-fmt b{font-weight:600}
+.sm-skill{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid #111;border-radius:99px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.sm-dem{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.sm-dem:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.sm-dem.high{background:#dff3e4;color:#17663a}
+.sm-dem.medium{background:#fdf0cf;color:#8a5a00}
+.sm-dem.low{background:#ececea;color:#555}
+.sm-why{color:#666;font-size:12px;margin-top:5px;line-height:1.4;max-width:300px}
+.sm-ver{color:#111;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.sm-ver:hover{color:#17663a}
+.sm-acc{background:#111;color:var(--ink);padding:9px 16px}
+.sm-acc:hover{background:transparent;color:#111}
+.sm-acc.on{background:#17663a;border-color:#17663a;color:#fff}
+.sm-msg{text-align:center;color:#555;padding:34px 0;font-size:14px}
+.sm-msg .sm-acc{margin-top:12px}
+.sm-foot{text-align:center;margin-top:20px;font-size:12px;color:#777}
+.sm-foot button{background:none;border:0;color:#111;font-weight:600;text-decoration:underline;cursor:pointer;font-size:13px;display:block;margin:0 auto 10px}
+.sm-spin{display:inline-block;width:14px;height:14px;border:2px solid #bbb;border-top-color:#111;border-radius:50%;animation:smSpin .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes smSpin{to{transform:rotate(360deg)}}
+@media(max-width:560px){.sm{padding:34px 16px 22px}.sm h2{font-size:26px}.sm td,.sm th{padding:11px 6px}.sm-why{display:none}}
 body.onhome:not(.scrolled) .ai-fab{opacity:0;pointer-events:none}
 .x-bot{position:absolute;z-index:5;left:30px;right:30px;bottom:24px;display:flex;justify-content:space-between;font:600 15px Inter,sans-serif;text-transform:uppercase}
 .x-bot .sc{animation:blink 2.4s ease-in-out infinite}
@@ -867,9 +908,76 @@ function aiMount(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&w.classList.contains('open'))aiOpen(false)});
   aiWelcome();
 }
-// Hero buttons. The assistant works on the host's own data, so it needs a signed-in host.
+// Hero buttons. Chat opens for everyone; a signed-in host also gets their own data.
 function chatWithAI(){aiOpen(true)}
-function scheduleMatch(){toast('Match scheduling is coming next')}
+// ---------- Schedule a match: next 7 days, real forecast rated by Claude (/api/schedule) ----------
+// The StrikeRate admin dashboard (Next.js app) that shows the weather check behind each match.
+// Runs locally for now; change this to its public URL once the dashboard is deployed.
+const DASHBOARD_URL='http://localhost:3000';
+const SM={el:null,place:'',label:'',venue:null,days:[],req:0};
+const SM_DEMAND={high:'High',medium:'Medium',low:'Low'};
+const smAccepted=()=>{try{return JSON.parse(localStorage.getItem('th_accepted')||'{}')}catch{return{}}};
+function scheduleMatch(){
+  if(SM.el)return;
+  const d=mine();SM.place=(d&&d.venues.find(v=>v.loc)?.loc)||SM.place||'Bengaluru';
+  const ov=document.createElement('div');ov.className='sm-ov';
+  ov.innerHTML=`<div class="sm" role="dialog" aria-modal="true" aria-labelledby="smT">
+    <button class="sm-x" aria-label="Close" onclick="smClose()">×</button>
+    <h2 id="smT">Schedule a match</h2>
+    <p class="sm-sub">The best slot for each of the next 7 days, picked from past match demand and the live weather forecast.</p>
+    <form class="sm-loc" onsubmit="event.preventDefault();smLoad(this.place.value)">
+      <input name="place" value="${esc(SM.place)}" placeholder="City or area" aria-label="Location">
+      <button>Check</button>
+    </form>
+    <div id="smBody"></div>
+    <div class="sm-foot"><button onclick="smClose()">Continue browsing</button><span id="smSrc"></span></div>
+  </div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)smClose()});
+  document.body.appendChild(ov);SM.el=ov;document.body.style.overflow='hidden';
+  document.addEventListener('keydown',smKey);
+  smLoad(SM.place);
+}
+function smKey(e){if(e.key==='Escape')smClose()}
+function smClose(){if(!SM.el)return;SM.el.remove();SM.el=null;document.body.style.overflow='';document.removeEventListener('keydown',smKey);SM.req++}
+async function smLoad(place){
+  place=(place||'').trim()||'Bengaluru';SM.place=place;const req=++SM.req;
+  $('#smBody').innerHTML=`<div class="sm-msg"><span class="sm-spin"></span>Checking the forecast for ${esc(place)}…</div>`;$('#smSrc').textContent='';
+  try{
+    const r=await fetch('/api/schedule',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({place})});
+    const data=await r.json().catch(()=>({error:'Unexpected response.'}));
+    if(req!==SM.req)return; // closed, or a newer search started
+    if(!r.ok)throw new Error(data.error||'Could not load the forecast.');
+    SM.days=data.days;SM.label=data.place;SM.venue=data.venue;
+    $('#smSrc').textContent=`${data.place} · ${data.source==='claude'?`Slots picked by Claude AI from ${data.demandData?'match demand history and ':''}the Open-Meteo forecast`:`Slots picked by fixed rules from ${data.demandData?'match demand history and ':''}the forecast (AI unavailable)`}`;
+    smRender();
+  }catch(err){
+    if(req!==SM.req)return;
+    $('#smBody').innerHTML=`<div class="sm-msg">${esc(err.message||'Could not load the forecast.')}<br><button class="sm-acc" onclick="smLoad(SM.place)">Try again</button></div>`;
+  }
+}
+function smRender(){
+  if(!SM.days.length){$('#smBody').innerHTML='<div class="sm-msg">No slots left in the next 7 days.</div>';return}
+  const acc=smAccepted();
+  const fmtDay=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  const fmtTime=t=>{const[h,m]=t.split(':').map(Number);return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+  $('#smBody').innerHTML=`<table><thead><tr><th>Match</th><th>Verify match</th><th>Confirm</th></tr></thead><tbody>${SM.days.map(m=>{
+    const on=!!acc[`${SM.label}|${m.date}|${m.time}`];
+    const dem=m.demand?`<div class="sm-dem ${esc(m.demand)}">${SM_DEMAND[m.demand]} demand${m.expectedFill!=null?` · ~${m.expectedFill}% full`:''}</div>`:'';
+    return `<tr><td><div class="sm-day">${fmtDay(m.date)}${m.holiday?` · ${esc(m.holiday)}`:''}</div><div class="sm-time">${fmtTime(m.time)} · 1 hr</div>${m.matchType?`<div class="sm-fmt"><b>${esc(m.matchType)}</b>${m.players?` · ${m.players} players`:''}<span class="sm-skill">${esc(m.skill)}</span></div>`:''}${dem}<div class="sm-why">${esc(m.reason)}</div></td>
+      <td><a class="sm-ver" href="${esc(smVerifyUrl(m))}" target="_blank" rel="noopener">Verify →</a></td>
+      <td><button class="sm-acc${on?' on':''}" onclick="smAccept('${esc(m.date)}','${esc(m.time)}')">${on?'Accepted ✓':'Accept'}</button></td></tr>`}).join('')}</tbody></table>`;
+}
+// Opens the dashboard's short weather check for this exact place, date and time.
+function smVerifyUrl(m){
+  const v=SM.venue||{};
+  return `${DASHBOARD_URL}/agents/weather/verify?`+new URLSearchParams({name:v.name||'',label:v.label||SM.label,lat:v.latitude,lon:v.longitude,tz:v.timezone||'auto',date:m.date,time:m.time,format:m.matchType||'',skill:m.skill||''});
+}
+function smAccept(date,time){
+  const acc=smAccepted(),key=`${SM.label}|${date}|${time}`,m=SM.days.find(x=>x.date===date);
+  if(acc[key]){delete acc[key];toast('Match removed')}
+  else{acc[key]={place:SM.label,date,time,matchType:m&&m.matchType,skill:m&&m.skill,weather:m&&m.weather,at:Date.now()};toast(m&&m.weather==='bad'?'Accepted, but the weather looks bad: keep a backup plan':'Match accepted')}
+  localStorage.setItem('th_accepted',JSON.stringify(acc));smRender();
+}
 function aiOpen(on){aiMount();AI.el.classList.toggle('open',on);if(on)setTimeout(()=>$('#aiIn').focus(),60)}
 function aiWelcome(){
   const u=me();const log=$('#aiLog');log.innerHTML='';AI.who=DB.session;
